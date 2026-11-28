@@ -33,12 +33,12 @@ Over 15 crore Indian senior citizens now use smartphones for pensions, utility b
 ## Quick Start (Zero API Keys)
 
 ```bash
-git clone <YOUR_REPO_URL>
-cd buzurg-suraksha
+git clone https://github.com/xyron24/buzz.git
+cd buzz
 docker compose up --build
 ```
 
-Open **[http://localhost:3000](http://localhost:3000)**.
+Open **[http://localhost:3000](http://localhost:3000)** for the editorial Home Page, or jump straight to **[http://localhost:3000/app](http://localhost:3000/app)** for the live Voice Companion & Simulated Senior's Phone.
 
 > **Zero-Key Guarantee:** You do **not** need to create a `.env` file or supply Gemini, OpenAI, or voice keys. `docker-compose.yml` uses safe `${VAR:-}` defaults and starts immediately in **Offline Guard Mode** with all four flows active.
 

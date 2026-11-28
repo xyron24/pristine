@@ -158,6 +158,15 @@ describe("resolveUtterance - inbox message resolution", () => {
     expect(res.intent).toBe("RAW_QUERY");
     expect(res.matchedMessageId).toBeNull();
   });
+
+  it("preserves Devanagari speech and routes unrelated Hindi distress queries to RAW_QUERY instead of selected SBI SMS", () => {
+    const res = resolveUtterance("मुझे अरविंद परेशान कर रहा है", SEED_MESSAGES, {
+      selectedMessageId: "msg-sbi-kyc",
+    });
+    expect(res.intent).toBe("RAW_QUERY");
+    expect(res.matchedMessageId).toBeNull();
+    expect(res.normalizedUtterance).toContain("अरविंद");
+  });
 });
 
 describe("resolveUtterance - action & strict consent intents", () => {

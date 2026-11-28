@@ -3,30 +3,37 @@
 @tailwind utilities;
 
 :root {
-  --bg-paper: #faf6ee;
-  --bg-card: #fffdf9;
-  --bg-linen: #efe9dc;
-  --border-stone: #ddd4c4;
-  --ink-primary: #171715;
-  --ink-muted: #4a4842;
+  --bg-paper: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-linen: #f1f5f9;
+  --bg-sky: #eff6ff;
+  --border-stone: #e2e8f0;
+  --ink-primary: #0a2540;
+  --ink-muted: #475569;
 
-  --safe-fg: #14532d;
-  --safe-bg: #ecfdf3;
-  --safe-border: #86efac;
+  --accent-cobalt: #003bb5;
+  --accent-cobalt-hover: #002e91;
+  --accent-lime: #e4f65b;
+  --accent-lime-soft: #f4fba8;
 
-  --scam-fg: #991b1b;
+  --safe-fg: #1e5e42;
+  --safe-bg: #ecfdf5;
+  --safe-border: #a7f3d0;
+
+  --scam-fg: #c93616;
   --scam-bg: #fef2f2;
-  --scam-border: #fca5a5;
+  --scam-border: #fecaca;
 
-  --caution-fg: #92400e;
+  --caution-fg: #a86910;
   --caution-bg: #fffbeb;
-  --caution-border: #fcd34d;
+  --caution-border: #fde68a;
 }
 
 @layer base {
   html {
     background-color: var(--bg-paper);
     color: var(--ink-primary);
+    scroll-behavior: smooth;
     scroll-padding-top: 96px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -35,7 +42,7 @@
   body {
     background-color: var(--bg-paper);
     color: var(--ink-primary);
-    line-height: 1.6;
+    line-height: 1.65;
     overflow-x: clip;
   }
 
@@ -48,7 +55,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--ink-primary);
+    outline: 3px solid var(--accent-cobalt);
     outline-offset: 2px;
   }
 }
@@ -58,7 +65,51 @@
   word-break: break-word;
 }
 
+@keyframes voiceWave {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-voice-bar {
+  animation: voiceWave 1.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-marquee:hover,
+.animate-marquee:focus-within {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-voice-bar,
+  .animate-marquee {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

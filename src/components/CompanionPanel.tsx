@@ -5,7 +5,6 @@ import {
   Cpu,
   Maximize2,
   Mic,
-  Minimize2,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -60,7 +59,6 @@ interface CompanionPanelProps {
   onResetBillConsent: () => void;
   onEscalateFamily: () => void;
   onClearHistory: () => void;
-  onMinimizeCompanion?: () => void;
   onExpandCompanion?: () => void;
 }
 
@@ -94,7 +92,6 @@ export function CompanionPanel({
   onResetBillConsent,
   onEscalateFamily,
   onClearHistory,
-  onMinimizeCompanion,
   onExpandCompanion,
 }: CompanionPanelProps) {
   const copy = getUiCopy(language);
@@ -123,10 +120,10 @@ export function CompanionPanel({
             <button
               type="button"
               onClick={onExpandCompanion}
-              className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-paper-border bg-paper px-3 py-2 text-base font-bold text-ink transition-colors hover:bg-paper-linen"
+              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-paper-border bg-paper-linen px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper-sky"
             >
-              <Maximize2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{copy.maximizeLabel}</span>
+              <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{copy.splitViewLabel}</span>
             </button>
           )}
 
@@ -135,10 +132,10 @@ export function CompanionPanel({
             onClick={onToggleListen}
             aria-pressed={isListening}
             aria-label={isListening ? copy.stopLabel : copy.speakLabel}
-            className={`mt-2 flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-full text-white shadow-elevated transition-transform active:scale-95 ${
+            className={`mt-2 flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-full text-white shadow-elevated transition-all active:scale-95 ${
               isListening
-                ? "bg-scam-action ring-4 ring-scam-border"
-                : "bg-safe-action hover:bg-safe"
+                ? "bg-scam ring-8 ring-scam/20"
+                : "bg-cobalt ring-8 ring-cobalt/15 hover:bg-cobalt-hover"
             }`}
           >
             {isListening ? (
@@ -151,7 +148,7 @@ export function CompanionPanel({
             </span>
           </button>
 
-          <p className="text-sm font-bold text-ink-muted">
+          <p className="text-sm font-medium text-ink-muted">
             {isListening ? copy.listeningHint : copy.speakHint}
           </p>
         </div>
@@ -197,23 +194,24 @@ export function CompanionPanel({
     isListening && interimTranscript ? interimTranscript : lastTranscript;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       {/* Main Voice Radio Card */}
       <section className="rounded-2xl border border-paper-border bg-paper-card p-6 shadow-soft sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Soft Chartreuse Highlight Badge (#F4FBA8 + Deep Navy Text) */}
           <div
             role="status"
             aria-live="polite"
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-bold ${
+            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold sm:text-sm ${
               isLiveLlm
                 ? "border-safe-border bg-safe-bg text-safe"
-                : "border-caution-border bg-caution-bg text-caution"
+                : "border-limeSpark-border bg-limeSpark-soft text-ink"
             }`}
           >
             {isLiveLlm ? (
               <Cpu className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <WifiOff className="h-4 w-4 shrink-0 text-cobalt" aria-hidden="true" />
             )}
             <span>
               {isLiveLlm ? copy.liveLlmModeBadge : copy.offlineModeBadge}
@@ -225,7 +223,7 @@ export function CompanionPanel({
               <button
                 type="button"
                 onClick={onStopSpeaking}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-scam-border bg-scam-bg px-3.5 py-2 text-sm font-bold text-scam transition-colors hover:bg-paper"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-scam-border bg-scam-bg px-3.5 py-1.5 text-sm font-semibold text-scam transition-colors hover:bg-white"
               >
                 <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                 <span>Stop Audio</span>
@@ -236,47 +234,44 @@ export function CompanionPanel({
               type="button"
               onClick={onToggleMute}
               aria-pressed={muted}
-              aria-label={muted ? "Unmute spoken Hindi voice" : "Mute spoken Hindi voice"}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-paper-border bg-paper px-3.5 py-2 text-sm font-bold text-ink transition-colors hover:bg-paper-linen"
+              aria-label={
+                muted ? "Unmute spoken Hindi voice" : "Mute spoken Hindi voice"
+              }
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-paper-border bg-paper-linen px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-paper-sky"
             >
+              {!muted && (
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 rounded-full border border-ink/20 bg-limeSpark"
+                />
+              )}
               {muted ? (
                 <VolumeX className="h-4 w-4 shrink-0 text-scam" aria-hidden="true" />
               ) : (
-                <Volume2 className="h-4 w-4 shrink-0 text-safe" aria-hidden="true" />
+                <Volume2 className="h-4 w-4 shrink-0 text-cobalt" aria-hidden="true" />
               )}
               <span>{muted ? "Muted" : "Voice On"}</span>
             </button>
-
-            {onMinimizeCompanion && (
-              <button
-                type="button"
-                onClick={onMinimizeCompanion}
-                className="hidden min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-paper-border bg-paper px-3.5 py-2 text-sm font-bold text-ink transition-colors hover:bg-paper-linen xl:inline-flex"
-              >
-                <Minimize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{copy.minimizeLabel}</span>
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Single Giant 120px Speak / Stop Toggle Button */}
+        {/* Single Giant 128px (w-32 h-32) Speak / Stop Button with Soft Tactile Halo */}
         <div className="mt-7 flex flex-col items-center text-center">
           <button
             type="button"
             onClick={onToggleListen}
             aria-pressed={isListening}
             aria-label={isListening ? copy.stopLabel : copy.speakLabel}
-            className={`flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center rounded-full text-white shadow-elevated transition-all duration-200 active:scale-95 ${
+            className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-full text-white shadow-elevated transition-all duration-200 active:scale-95 ${
               isListening
-                ? "bg-scam-action ring-8 ring-scam-border/70"
-                : "bg-safe-action hover:bg-safe"
+                ? "bg-scam ring-[10px] ring-scam/20"
+                : "bg-cobalt ring-[10px] ring-cobalt/15 hover:scale-[1.02] hover:bg-cobalt-hover hover:ring-cobalt/25"
             }`}
           >
             {isListening ? (
               <Square className="h-10 w-10 fill-current" aria-hidden="true" />
             ) : (
-              <Mic className="h-11 w-11" aria-hidden="true" />
+              <Mic className="h-12 w-12" aria-hidden="true" />
             )}
             <span className="mt-1.5 text-lg font-bold tracking-wide">
               {isListening ? copy.stopLabel : copy.speakLabel}
@@ -287,38 +282,42 @@ export function CompanionPanel({
           {(isListening || isSpeaking) && (
             <div
               aria-hidden="true"
-              className="mt-4 flex h-6 items-end justify-center gap-1.5"
+              className="mt-5 flex h-6 items-end justify-center gap-1.5"
             >
               <span
-                className={`h-3 w-1.5 animate-pulse rounded-full ${
-                  isListening ? "bg-scam" : "bg-safe"
+                className={`animate-voice-bar h-3 w-1.5 rounded-full ${
+                  isListening ? "bg-scam" : "bg-cobalt"
                 }`}
               />
               <span
-                className={`h-6 w-1.5 animate-pulse rounded-full ${
-                  isListening ? "bg-scam" : "bg-safe"
+                style={{ animationDelay: "120ms" }}
+                className={`animate-voice-bar h-6 w-1.5 rounded-full ${
+                  isListening ? "bg-scam" : "bg-cobalt"
                 }`}
               />
               <span
-                className={`h-4 w-1.5 animate-pulse rounded-full ${
-                  isListening ? "bg-scam" : "bg-safe"
+                style={{ animationDelay: "240ms" }}
+                className={`animate-voice-bar h-4 w-1.5 rounded-full ${
+                  isListening ? "bg-scam" : "bg-cobalt"
                 }`}
               />
               <span
-                className={`h-6 w-1.5 animate-pulse rounded-full ${
-                  isListening ? "bg-scam" : "bg-safe"
+                style={{ animationDelay: "360ms" }}
+                className={`animate-voice-bar h-6 w-1.5 rounded-full ${
+                  isListening ? "bg-scam" : "bg-cobalt"
                 }`}
               />
               <span
-                className={`h-3 w-1.5 animate-pulse rounded-full ${
-                  isListening ? "bg-scam" : "bg-safe"
+                style={{ animationDelay: "480ms" }}
+                className={`animate-voice-bar h-3 w-1.5 rounded-full ${
+                  isListening ? "bg-scam" : "bg-cobalt"
                 }`}
               />
             </div>
           )}
 
           <p
-            className={`mt-4 max-w-[44ch] font-bold text-ink ${
+            className={`mt-5 max-w-[44ch] font-semibold text-ink ${
               largeText ? "text-[22px]" : "text-[18px]"
             }`}
           >
@@ -330,9 +329,9 @@ export function CompanionPanel({
           </p>
 
           {!speechSupported && (
-            <p className="mt-2 max-w-[48ch] text-sm font-bold text-caution">
+            <p className="mt-2 max-w-[48ch] text-sm font-medium text-ink-muted">
               Browser speech recognition unavailable here. Use any 1-tap spoken
-              prompt chip or type below.
+              prompt or type below.
             </p>
           )}
         </div>
@@ -342,7 +341,7 @@ export function CompanionPanel({
           <div
             role="status"
             aria-live="polite"
-            className="mt-5 rounded-xl border border-caution-border bg-caution-bg px-4 py-3 text-base font-bold text-caution"
+            className="mt-5 rounded-xl border border-cobalt-border bg-paper-sky px-4 py-3 text-sm font-semibold text-ink"
           >
             {voiceNotice}
           </div>
@@ -352,7 +351,7 @@ export function CompanionPanel({
         {displayedTranscript && (
           <div
             aria-live="polite"
-            className="mt-5 rounded-xl border border-paper-border bg-paper px-4 py-3.5"
+            className="mt-5 rounded-xl border border-paper-border bg-paper-linen px-4 py-3.5"
           >
             <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
               {isListening ? "Live Hindi/Hinglish Capture" : copy.transcriptLabel}
@@ -367,14 +366,14 @@ export function CompanionPanel({
           </div>
         )}
 
-        {/* 1-Tap Spoken Prompt Chips for Non-Hindi Judges / Mic-Less Browsers */}
+        {/* 3 Concise 1-Tap Spoken Prompt Pills in One Row */}
         <QuickVoiceChips
           language={language}
           disabled={isAnalysing}
           onSelectPrompt={onSubmitQuery}
         />
 
-        {/* Accessible Text/Utterance Input Helper */}
+        {/* Cool-Slate Text Input Helper */}
         <form onSubmit={handleFormSubmit} className="mt-4 flex flex-col gap-3 sm:flex-row">
           <label htmlFor="voice-query-input" className="sr-only">
             {copy.testQueryPlaceholder}
@@ -385,14 +384,14 @@ export function CompanionPanel({
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
             placeholder={copy.testQueryPlaceholder}
-            className="min-h-[56px] min-w-0 flex-1 rounded-xl border border-paper-border bg-paper px-4 text-lg text-ink placeholder:text-ink-muted/80"
+            className="min-h-[54px] min-w-0 flex-1 rounded-full border border-paper-border bg-paper-linen px-5 text-base text-ink placeholder:text-ink-muted/80 focus:bg-white sm:text-lg"
           />
           <button
             type="submit"
             disabled={isAnalysing}
-            className="inline-flex min-h-[56px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink px-6 text-lg font-bold text-white transition-colors hover:bg-ink-muted disabled:opacity-60"
+            className="inline-flex min-h-[54px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-cobalt px-7 text-base font-semibold text-white transition-colors hover:bg-cobalt-hover disabled:opacity-60 sm:text-lg"
           >
-            <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copy.testQuerySubmit}</span>
           </button>
         </form>
@@ -429,15 +428,15 @@ export function CompanionPanel({
       ) : (
         <section className="rounded-2xl border border-paper-border bg-paper-card p-6 shadow-soft sm:p-7">
           <h2
-            className={`font-bold text-ink ${
-              largeText ? "text-[26px]" : "text-[22px]"
+            className={`font-serif font-medium text-ink ${
+              largeText ? "text-[28px]" : "text-[24px]"
             }`}
           >
             {copy.idlePromptTitle}
           </h2>
           <p
             className={`mt-2 max-w-[60ch] text-ink-muted ${
-              largeText ? "text-[22px]" : "text-[18px]"
+              largeText ? "text-[21px]" : "text-[17px]"
             }`}
           >
             {copy.idlePromptBody}

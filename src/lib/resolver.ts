@@ -33,6 +33,8 @@ const DEVANAGARI_TO_TOKENS: Array<[RegExp, string]> = [
   [/यह|ये|इस|ऊपर\s*वाला|अभी\s*जो|नया/g, " yeh this recent "],
   [/व्हाट्सएप|वाट्सएप/g, " whatsapp "],
   [/मैसेज|संदेश|एसएमएस/g, " message sms "],
+  [/परेशान|तंग|धमकी|डरा|ब्लैकमेल/g, " pareshan harass threat "],
+  [/मदद|सहायता|बचाओ/g, " madad help "],
 ];
 
 const REPEAT_PATTERNS = [
@@ -181,9 +183,9 @@ export function normalizeUtterance(raw: string): string {
   // Normalize time/currency numbers like "9:30" -> "930" and "1,420" -> "1420"
   text = text.replace(/(\d)[,:](\d)/g, "$1$2");
 
-  // Strip punctuation while preserving alphanumeric words
+  // Strip punctuation while preserving Latin, digits, AND Devanagari characters
   text = text
-    .replace(/[^a-z0-9\s']/g, " ")
+    .replace(/[^a-z0-9\u0900-\u097f\s']/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -571,6 +573,7 @@ export function resolveUtterance(
   }
 
   // Relative reference ("yeh wala message", "upar wala", "check this")
+  // Only match the currently selected inbox card when the user explicitly refers to it.
   if (matchesAny(normalized, RELATIVE_REF_PATTERNS)) {
     const fallback = selectedMessage ?? messages[0] ?? null;
     return {
@@ -586,39 +589,28 @@ export function resolveUtterance(
     };
   }
 
-  // If a message is selected and the query is short/generic, check the selected one
-  if (selectedMessage && wordCount <= 5) {
+  // Only fall back to the default selected message when the utterance itself is empty
+  // (for example, direct button click). Any unrelated spoken sentence goes to RAW_QUERY
+  // so the companion responds to what the senior actually said.
+  if (!normalized) {
+    const defaultMsg = selectedMessage ?? messages[0] ?? null;
     return {
       intent: "CHECK_MESSAGE",
-      matchedMessageId: selectedMessage.id,
-      matchedMessage: selectedMessage,
+      matchedMessageId: defaultMsg?.id ?? null,
+      matchedMessage: defaultMsg,
       confidence: 0.75,
-      matchReason: "short-query-selected-message",
+      matchReason: "empty-utterance-selected-message",
       normalizedUtterance: normalized,
       isAmbiguousElectricityRef: false,
     };
   }
 
-  // Longer unmatched utterance falls back to RAW_QUERY so Layer 1/2 still inspects it
-  if (wordCount >= 5) {
-    return {
-      intent: "RAW_QUERY",
-      matchedMessageId: null,
-      matchedMessage: null,
-      confidence: 0.7,
-      matchReason: "unmatched-long-raw-query",
-      normalizedUtterance: normalized,
-      isAmbiguousElectricityRef: false,
-    };
-  }
-
-  const defaultMsg = selectedMessage ?? messages[0] ?? null;
   return {
-    intent: "CHECK_MESSAGE",
-    matchedMessageId: defaultMsg?.id ?? null,
-    matchedMessage: defaultMsg,
-    confidence: 0.55,
-    matchReason: "fallback-default-message",
+    intent: "RAW_QUERY",
+    matchedMessageId: null,
+    matchedMessage: null,
+    confidence: 0.85,
+    matchReason: "direct-spoken-raw-query",
     normalizedUtterance: normalized,
     isAmbiguousElectricityRef: false,
   };

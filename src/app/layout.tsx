@@ -1,11 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Noto_Sans_Devanagari } from "next/font/google";
+import {
+  Fraunces,
+  Noto_Sans_Devanagari,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 
-const atkinson = Atkinson_Hyperlegible({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-atkinson",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
   display: "swap",
 });
 
@@ -17,9 +28,9 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "Buzurg Suraksha | Voice-First Digital Safety Companion",
+  title: "Buzurg Suraksha | Voice-First Digital Safety for Indian Seniors",
   description:
-    "High-contrast Hindi and Hinglish voice companion protecting Indian seniors from SMS scams, digital arrest calls, and unsafe bill payments.",
+    "Ask before you click. A warm, voice-first Hindi and Hinglish safety companion protecting Indian seniors from SMS scams, Digital Arrest calls, and unsafe bill payments.",
 };
 
 export const viewport: Viewport = {
@@ -33,7 +44,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="hi" className={`${atkinson.variable} ${notoDevanagari.variable}`}>
+    <html
+      lang="hi"
+      className={`${fraunces.variable} ${plusJakarta.variable} ${notoDevanagari.variable}`}
+    >
       <body className="min-h-dvh bg-paper font-sans text-ink antialiased">
         {children}
       </body>

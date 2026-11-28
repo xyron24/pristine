@@ -120,6 +120,27 @@ describe("Layer 1 - Unseen real-world Indian scams & genuine messages", () => {
     expect(ambiguous.verdict).toBe("PUCCA_NAHI");
     expect(ambiguous.canEscalateFamily).toBe(true);
   });
+
+  it("responds empathetically to spoken Devanagari harassment/distress reports without misclassifying as bank KYC", () => {
+    const result = analyseWithRuleEngine({
+      senderHeader: "Spoken Query",
+      body: "मुझे अरविंद परेशान कर रहा है",
+    });
+    expect(result.verdict).toBe("PUCCA_NAHI");
+    expect(result.canEscalateFamily).toBe(true);
+    expect(result.spokenHindi).toContain("घबराइए मत");
+    expect(result.spokenHindi).not.toContain("बैंक खाता");
+  });
+
+  it("catches Devanagari spoken OTP requests like 'मेरा दोस्त ओटीपी मांग रहा है' as DHOKHA", () => {
+    const result = analyseWithRuleEngine({
+      senderHeader: "Spoken Query",
+      body: "मेरा दोस्त ओटीपी मांग रहा है",
+    });
+    expect(result.verdict).toBe("DHOKHA");
+    expect(result.redFlags.some((f) => f.id === "otp-pin-fishing")).toBe(true);
+    expect(result.canEscalateFamily).toBe(true);
+  });
 });
 
 describe("Layer 2 - LLM integration, fallback, and safety lock", () => {

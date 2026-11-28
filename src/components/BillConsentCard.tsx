@@ -187,7 +187,7 @@ export function BillConsentCard({
             <p className="text-xs font-bold uppercase tracking-wider text-white/85">
               Strict Two-Step Spoken-Consent Gate · Step 2 of 2
             </p>
-            <h2 id="bill-consent-heading" className="text-2xl font-bold">
+            <h2 id="bill-consent-heading" className="font-serif text-2xl font-medium">
               {language === "hi"
                 ? "बिल की पुष्टि करें"
                 : language === "hinglish"

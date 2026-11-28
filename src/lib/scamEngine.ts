@@ -243,6 +243,22 @@ function composeUncertainExplanation(
   const topReasonEn =
     flags[0]?.labelEn ?? "Sender authenticity could not be verified.";
 
+  if (input.senderHeader === "Spoken Query" && flags.every((f) => f.id === "unverified-sender-caution")) {
+    return {
+      headlineHi: "सीधा सवाल सुना गया · पुष्टि करें",
+      headlineHinglish: "Aapki Baat Sun Li - Kripya Batayein",
+      headlineEn: "Spoken Query Heard - Clarify or Check Inbox",
+      spokenHindi:
+        "नमस्ते! मैंने आपकी बात सुन ली है। इसमें कोई स्पष्ट बैंक या लिंक धोखाधड़ी का संकेत नहीं मिला। अगर आप किसी SMS या WhatsApp संदेश की जांच करना चाहते हैं, तो उसका नाम बोलिए, जैसे: बिजली वाला संदेश या SBI वाला SMS।",
+      explanationHi: `आपने कहा: "${input.body}"। इसमें किसी संदिग्ध लिंक या ओटीपी की मांग नहीं मिली, पर अगर किसी संदेश पर संदेह है तो उसका नाम बताएं या परिवार से पूछें।`,
+      explanationHinglish: `Aapne kaha: "${input.body}". Ismein koi direct scam link ya OTP maang nahi mili. Kisi inbox SMS ko check karne ke liye uska naam bolein (jaise SBI, bijli, sugar, pension).`,
+      explanationEn: `Heard: "${input.body}". No direct scam link or credential trap detected. Name an inbox alert (SBI, bijli, sugar, pension, parcel) or send to family if unsure.`,
+      nextStepHi: "किसी संदेश का नाम बोलें, या 'बेटे को भेज दो' कहें।",
+      nextStepHinglish: "Kisi message ka naam bolein (SBI / bijli / pension) ya 'Bete ko bhej do' kahein.",
+      nextStepEn: "Ask about a specific SMS/WhatsApp message or tap Send to Family.",
+    };
+  }
+
   return {
     headlineHi: "पक्का नहीं · जांच जरूरी है",
     headlineHinglish: "Pucca Nahi - Savdhani Baratein",
@@ -403,9 +419,48 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
   const flags: RedFlag[] = [];
   const seenIds = new Set<string>();
 
-  // 1. Authority / Digital Arrest extortion
-  const digitalArrestMatch = lower.match(
-    /digital\s*arrest|cyber\s*crime\s*branch|cbi\s*(officer|case|warrant)|narcotics\s*(dept|department|parcel)|illegal\s*parcel|aadhaar.*(seized|parcel|warrant|arrest)|trai.*(disconnect|block|case|crime)|verification\s*account/i
+  // 0. Direct spoken personal distress, harassment, or threat report
+  const distressMatch = body.match(
+    /परेशान|तंग\s*कर|धमकी\s*दे|डरा\s*रहा|ब्लैकमेल|pareshan|tang\s*kar|dara\s*raha|harass|bothering|troubling|threatening\s*me|blackmail/i
+  );
+  if (distressMatch && senderHeader === "Spoken Query") {
+    const distressFlag: RedFlag = {
+      id: "personal-harassment-distress",
+      category: "SUSPICIOUS_SENDER",
+      severity: "high",
+      labelHi: "आपने किसी व्यक्ति द्वारा परेशान या डराए जाने की बात कही है।",
+      labelHinglish: "Aapne kisi vyakti dwara pareshan ya daraye jaane ki baat kahi hai.",
+      labelEn: "Senior reported being harassed, pressured, or troubled by someone.",
+      evidence: distressMatch[0],
+    };
+    return {
+      verdict: "PUCCA_NAHI",
+      confidence: 0.9,
+      engineUsed: "offline-guard",
+      safetyLockApplied: false,
+      headlineHi: "हम आपके साथ हैं · परिवार को बताएं",
+      headlineHinglish: "Hum Aapke Saath Hain - Parivar Ko Batayein",
+      headlineEn: "Support Needed - Alert Family Now",
+      spokenHindi:
+        "आप बिल्कुल घबराइए मत। अगर कोई व्यक्ति आपको परेशान या डरा रहा है, तो उसे कोई पैसा या जानकारी मत दीजिए। तुरंत अपने बेटे रोहन को बताइए, या बोलिए: बेटे को भेज दो। आपात स्थिति में 112 या 1930 साइबर हेल्पलाइन पर कॉल कर सकते हैं।",
+      explanationHi:
+        "यदि कोई व्यक्ति आपको बार-बार कॉल, संदेश या बातचीत से परेशान कर रहा है, तो अकेले बात न करें और तुरंत परिवार को सूचित करें।",
+      explanationHinglish:
+        "Agar koi vyakti aapko pareshan kar raha hai, to unhe koi paisa ya OTP na dein aur turant parivar ko batayein.",
+      explanationEn:
+        "Harassment or personal distress reported. Do not share money or personal details; notify a trusted family member immediately (or call 112 / 1930).",
+      nextStepHi: "बोलिए 'बेटे को भेज दो' या नीचे 'बेटे को भेजें' बटन दबाएँ।",
+      nextStepHinglish: "Boliye 'Bete ko bhej do' ya neeche 'Bete ko Bhejo' button dabayein.",
+      nextStepEn: "Tap 'Send to Family' or say 'Bete ko bhej do' to alert Rohan right away.",
+      redFlags: [distressFlag],
+      canPayBill: false,
+      canEscalateFamily: true,
+    };
+  }
+
+  // 1. Authority / Digital Arrest extortion (Latin + Devanagari)
+  const digitalArrestMatch = body.match(
+    /digital\s*arrest|cyber\s*crime\s*branch|cbi\s*(officer|case|warrant)|narcotics\s*(dept|department|parcel)|illegal\s*parcel|aadhaar.*(seized|parcel|warrant|arrest)|trai.*(disconnect|block|case|crime)|verification\s*account|डिजिटल\s*अरेस्ट|साइबर\s*क्राइम|गिरफ्तारी\s*वारंट|इलीगल\s*पार्सल/i
   );
   if (digitalArrestMatch) {
     addFlag(flags, seenIds, {
@@ -419,9 +474,9 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
     });
   }
 
-  // 2. Credential, OTP, UPI-PIN-to-receive, or Remote Screen-Share traps
-  const screenShareMatch = lower.match(
-    /anydesk|teamviewer|quicksupport|quick\s*support|rustdesk|screen\s*share/i
+  // 2. Credential, OTP, UPI-PIN-to-receive, or Remote Screen-Share traps (Latin + Devanagari)
+  const screenShareMatch = body.match(
+    /anydesk|teamviewer|quicksupport|quick\s*support|rustdesk|screen\s*share|एनीडेस्क|क्विक\s*सपोर्ट|स्क्रीन\s*शेयर/i
   );
   if (screenShareMatch) {
     addFlag(flags, seenIds, {
@@ -435,8 +490,8 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
     });
   }
 
-  const otpCredentialMatch = lower.match(
-    /(enter|share|send|bhej|bata|verify|submit)\s*(your\s*)?(otp|cvv|atm\s*pin|mpin|upi\s*pin|password)|upi\s*pin\s*(daal|dal|enter|for\s*(refund|cashback|receive|credit))|otp\s*(immediately|turant|bhejein|bhejo|required)/i
+  const otpCredentialMatch = body.match(
+    /(enter|share|send|bhej|bata|verify|submit|maang|mang)\s*(your\s*)?(otp|cvv|atm\s*pin|mpin|upi\s*pin|password)|(otp|cvv|upi\s*pin|atm\s*pin)\s*(immediately|turant|bhejein|bhejo|required|maang|mang|daal|dal|enter|for\s*(refund|cashback|receive|credit))|(ओटीपी|सीवीवी|यूपीआई\s*पिन|एटीएम\s*पिन|पिन).*(मांग|माँग|भेज|बता|डाल|दे|पूछ)|(मांग|माँग|भेज|बता|डाल).*(ओटीपी|सीवीवी|यूपीआई\s*पिन|एटीएम\s*पिन)/i
   );
   if (otpCredentialMatch) {
     addFlag(flags, seenIds, {

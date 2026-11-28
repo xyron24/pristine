@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowLeft,
   ChevronLeft,
   Columns2,
   Maximize2,
@@ -43,6 +45,7 @@ const STORAGE_KEYS = {
   history: "buzurg-suraksha:history:v1",
   alerts: "buzurg-suraksha:alerts:v1",
   receipts: "buzurg-suraksha:receipts:v1",
+  language: "buzurg-suraksha:lang:v1",
 };
 
 type DesktopWorkspaceMode = "split" | "focus-companion" | "expand-phone";
@@ -89,12 +92,16 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     setCompletedTourSteps((prev) => (prev.includes(step) ? prev : [...prev, step]));
   }, []);
 
-  // Hydrate persisted family alerts, demo receipts, and last-10 safety history
+  // Hydrate persisted language, family alerts, demo receipts, and last-10 safety history
   useEffect(() => {
     try {
+      const savedLang = window.localStorage.getItem(STORAGE_KEYS.language);
       const savedHistory = window.localStorage.getItem(STORAGE_KEYS.history);
       const savedAlerts = window.localStorage.getItem(STORAGE_KEYS.alerts);
       const savedReceipts = window.localStorage.getItem(STORAGE_KEYS.receipts);
+      if (savedLang === "hi" || savedLang === "hinglish" || savedLang === "en") {
+        setLanguage(savedLang);
+      }
       if (savedHistory) setHistoryItems(JSON.parse(savedHistory));
       if (savedAlerts) setFamilyAlerts(JSON.parse(savedAlerts));
       if (savedReceipts) setBillReceipts(JSON.parse(savedReceipts));
@@ -104,6 +111,15 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       setHydratedStorage(true);
     }
   }, []);
+
+  const handleLanguageChange = (next: UiLanguage) => {
+    setLanguage(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.language, next);
+    } catch {
+      // Non-fatal
+    }
+  };
 
   useEffect(() => {
     if (!hydratedStorage) return;
@@ -634,18 +650,27 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         Skip to Buzurg Suraksha Companion
       </a>
 
-      {/* Top Utility Bar: Brand, Language Toggle, Text Scale, Workspace Controls */}
-      <header className="sticky top-0 z-30 border-b border-paper-border bg-paper-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      {/* Top Utility Bar: Clean Off-White Header with Back-to-Home Link */}
+      <header className="sticky top-0 z-30 border-b border-paper-border bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-safe text-white">
-              <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+            <Link
+              href="/"
+              aria-label="Back to Buzurg Suraksha Home"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-paper-border bg-paper-linen px-3.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-paper-sky hover:text-ink"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Home</span>
+            </Link>
+
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cobalt text-white">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-bold tracking-tight text-ink sm:text-2xl">
+              <h1 className="truncate font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
                 {copy.brandTitle}
               </h1>
-              <p className="hidden text-sm font-bold text-ink-muted sm:block">
+              <p className="hidden text-xs font-medium text-ink-muted sm:block">
                 {copy.brandSubtitle}
               </p>
             </div>
@@ -656,7 +681,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             <div
               role="group"
               aria-label="Language selector"
-              className="inline-flex rounded-xl border border-paper-border bg-paper p-1"
+              className="inline-flex rounded-full border border-paper-border bg-paper-linen p-1"
             >
               {(
                 [
@@ -669,11 +694,11 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                   key={item.id}
                   type="button"
                   aria-pressed={language === item.id}
-                  onClick={() => setLanguage(item.id)}
-                  className={`min-h-[40px] cursor-pointer rounded-lg px-3 text-sm font-bold transition-colors ${
+                  onClick={() => handleLanguageChange(item.id)}
+                  className={`min-h-[36px] cursor-pointer rounded-full px-3.5 text-sm font-semibold transition-colors ${
                     language === item.id
-                      ? "bg-ink text-white"
-                      : "text-ink hover:bg-paper-linen"
+                      ? "bg-white text-ink shadow-soft"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {item.label}
@@ -687,10 +712,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               aria-pressed={largeText}
               aria-label="Toggle extra large text for eyesight comfort"
               onClick={() => setLargeText((prev) => !prev)}
-              className={`min-h-[48px] cursor-pointer rounded-xl border px-3.5 text-base font-bold transition-colors ${
+              className={`min-h-[44px] cursor-pointer rounded-full border px-4 text-sm font-semibold transition-colors ${
                 largeText
-                  ? "border-ink bg-ink text-white"
-                  : "border-paper-border bg-paper text-ink hover:bg-paper-linen"
+                  ? "border-cobalt bg-cobalt text-white"
+                  : "border-paper-border bg-white text-ink hover:bg-paper-linen"
               }`}
             >
               {largeText ? "A+ On" : "A / A+"}
@@ -700,16 +725,16 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             <div
               role="group"
               aria-label="Desktop workspace layout"
-              className="hidden items-center rounded-xl border border-paper-border bg-paper p-1 xl:inline-flex"
+              className="hidden items-center rounded-full border border-paper-border bg-paper-linen p-1 xl:inline-flex"
             >
               <button
                 type="button"
                 aria-pressed={desktopMode === "focus-companion"}
                 onClick={() => setDesktopMode("focus-companion")}
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors ${
+                className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${
                   desktopMode === "focus-companion"
-                    ? "bg-safe text-white"
-                    : "text-ink hover:bg-paper-linen"
+                    ? "bg-cobalt text-white"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -720,10 +745,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 type="button"
                 aria-pressed={desktopMode === "split"}
                 onClick={() => setDesktopMode("split")}
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors ${
+                className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${
                   desktopMode === "split"
-                    ? "bg-ink text-white"
-                    : "text-ink hover:bg-paper-linen"
+                    ? "bg-white text-ink shadow-soft"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <Columns2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -734,10 +759,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 type="button"
                 aria-pressed={desktopMode === "expand-phone"}
                 onClick={() => setDesktopMode("expand-phone")}
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors ${
+                className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${
                   desktopMode === "expand-phone"
-                    ? "bg-ink text-white"
-                    : "text-ink hover:bg-paper-linen"
+                    ? "bg-white text-ink shadow-soft"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -749,7 +774,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl bg-ink px-4 text-sm font-bold text-white transition-colors hover:bg-ink-muted xl:hidden"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-cobalt px-4 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover xl:hidden"
             >
               <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
@@ -760,17 +785,19 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         </div>
       </header>
 
-      {/* Main Collapsible Workspace */}
+      {/* Main Collapsible Workspace: Balanced 60/40 Split inside max-w-7xl */}
       <main
         id="main-content"
-        className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-6 sm:px-6"
+        className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6"
       >
-        {/* Left: Buzurg Suraksha Companion (Full or Compact Docked Strip) */}
+        {/* Left: Buzurg Suraksha Companion (60% in Split Mode, Full in Focus Mode) */}
         <div
           className={
             desktopMode === "expand-phone"
               ? "hidden xl:block xl:w-[240px] xl:shrink-0"
-              : "min-w-0 flex-1"
+              : desktopMode === "split"
+                ? "min-w-0 flex-1 xl:w-[60%] xl:flex-none"
+                : "min-w-0 flex-1"
           }
         >
           <CompanionPanel
@@ -829,22 +856,21 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               });
             }}
             onClearHistory={() => setHistoryItems([])}
-            onMinimizeCompanion={() => setDesktopMode("expand-phone")}
             onExpandCompanion={() => setDesktopMode("split")}
           />
         </div>
 
-        {/* Right (Desktop >= 1280px): Expanded Test Phone OR Slim Right Dock */}
+        {/* Right (Desktop >= 1280px): Balanced 40% Phone Frame OR Slim Right Dock */}
         {desktopMode === "focus-companion" ? (
           <aside
             aria-label="Minimized Test Phone Dock"
-            className="hidden xl:flex xl:w-[88px] xl:shrink-0 xl:flex-col xl:items-center xl:gap-3 xl:rounded-2xl xl:border xl:border-paper-border xl:bg-paper-linen xl:p-3 xl:shadow-soft"
+            className="hidden xl:flex xl:w-[88px] xl:shrink-0 xl:flex-col xl:items-center xl:gap-3 xl:rounded-2xl xl:border xl:border-paper-border xl:bg-white xl:p-3 xl:shadow-soft"
           >
             <button
               type="button"
               onClick={() => setDesktopMode("split")}
               aria-label={copy.openPhoneLabel}
-              className="flex min-h-[56px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-ink px-2 py-2 text-xs font-bold text-white transition-colors hover:bg-ink-muted"
+              className="flex min-h-[56px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-cobalt px-2 py-2 text-xs font-bold text-white transition-colors hover:bg-cobalt-hover"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               <span>Phone</span>
@@ -854,7 +880,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               type="button"
               onClick={() => openDockedTab("inbox")}
               aria-label={`Open Inbox (${messages.length} messages)`}
-              className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-paper-border bg-paper-card px-2 py-2 text-xs font-bold text-ink transition-colors hover:bg-paper"
+              className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-paper-border bg-paper-linen px-2 py-2 text-xs font-bold text-ink transition-colors hover:bg-paper-sky"
             >
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
               <span>{messages.length} SMS</span>
@@ -864,7 +890,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               type="button"
               onClick={() => openDockedTab("call")}
               aria-label="Open Scam Call Simulator"
-              className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-scam-border bg-scam-bg px-2 py-2 text-xs font-bold text-scam transition-colors hover:bg-paper-card"
+              className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-scam-border bg-scam-bg px-2 py-2 text-xs font-bold text-scam transition-colors hover:bg-white"
             >
               <PhoneIncoming className="h-5 w-5" aria-hidden="true" />
               <span>Call</span>
@@ -874,7 +900,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               type="button"
               onClick={() => openDockedTab("family")}
               aria-label="Open Family Alert Log"
-              className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-safe-border bg-safe-bg px-2 py-2 text-xs font-bold text-safe transition-colors hover:bg-paper-card"
+              className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-safe-border bg-safe-bg px-2 py-2 text-xs font-bold text-safe transition-colors hover:bg-white"
             >
               <Users className="h-5 w-5" aria-hidden="true" />
               <span>
@@ -887,7 +913,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             className={
               desktopMode === "expand-phone"
                 ? "hidden min-w-0 flex-1 xl:block"
-                : "hidden xl:block xl:w-[420px] xl:shrink-0"
+                : "hidden xl:block xl:w-[40%] xl:min-w-[380px] xl:shrink-0"
             }
           >
             <div className="sticky top-[88px] flex h-[calc(100dvh-112px)] flex-col overflow-hidden">
@@ -906,12 +932,6 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 onSelectAndCheck={handleSelectAndCheck}
                 onAddCustomMessage={handleAddCustomMessage}
                 onScamCallInterrupt={handleScamCallInterrupt}
-                onMinimize={() => setDesktopMode("focus-companion")}
-                onToggleMaximize={() =>
-                  setDesktopMode((prev) =>
-                    prev === "expand-phone" ? "split" : "expand-phone"
-                  )
-                }
               />
             </div>
           </div>
@@ -926,7 +946,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           aria-label="Simulated Senior Phone Drawer"
           className="fixed inset-0 z-40 flex justify-end bg-ink/45 xl:hidden"
         >
-          <div className="flex h-full w-full max-w-md flex-col bg-paper-linen p-3 shadow-elevated">
+          <div className="flex h-full w-full max-w-md flex-col bg-paper p-3 shadow-elevated">
             <SimulatedPhone
               messages={messages}
               selectedMessageId={selectedMessageId}
@@ -943,7 +963,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               onSelectAndCheck={handleSelectAndCheck}
               onAddCustomMessage={handleAddCustomMessage}
               onScamCallInterrupt={handleScamCallInterrupt}
-              onMinimize={() => setMobileDrawerOpen(false)}
+              onCloseDrawer={() => setMobileDrawerOpen(false)}
             />
           </div>
         </div>

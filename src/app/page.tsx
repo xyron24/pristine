@@ -1,4 +1,4 @@
-import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { LandingPage } from "@/components/LandingPage";
 import { getRuntimeCapabilities } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -6,5 +6,5 @@ export const dynamic = "force-dynamic";
 export default function HomePage() {
   const capabilities = getRuntimeCapabilities();
 
-  return <WorkspaceShell capabilities={capabilities} />;
+  return <LandingPage capabilities={capabilities} />;
 }

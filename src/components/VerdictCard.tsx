@@ -91,7 +91,7 @@ export function VerdictCard({
           ) : (
             <AlertTriangle className="h-8 w-8 shrink-0" aria-hidden="true" />
           )}
-          <h2 className="min-w-0 wrap-anywhere text-2xl font-bold tracking-tight sm:text-[28px]">
+          <h2 className="min-w-0 wrap-anywhere font-serif text-2xl font-medium tracking-tight sm:text-[30px]">
             {headline}
           </h2>
         </div>
@@ -224,7 +224,7 @@ export function VerdictCard({
           <button
             type="button"
             onClick={() => onReplay(analysis.spokenHindi)}
-            className="inline-flex min-h-[58px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-paper-border bg-paper-card px-5 py-3 text-lg font-bold text-ink shadow-soft transition-colors hover:bg-paper-linen"
+            className="inline-flex min-h-[58px] cursor-pointer items-center justify-center gap-2.5 rounded-full border border-paper-border bg-paper-card px-6 py-3 text-lg font-semibold text-ink shadow-soft transition-colors hover:bg-paper-linen"
           >
             <Volume2 className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>{copy.replayAudio}</span>
@@ -234,7 +234,7 @@ export function VerdictCard({
             <button
               type="button"
               onClick={onInitiatePayBill}
-              className="inline-flex min-h-[58px] cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-safe-action px-6 py-3 text-lg font-bold text-white shadow-soft transition-colors hover:bg-safe"
+              className="inline-flex min-h-[58px] cursor-pointer items-center justify-center gap-2.5 rounded-full bg-safe-action px-7 py-3 text-lg font-semibold text-white shadow-soft transition-colors hover:bg-safe"
             >
               <ReceiptIndianRupee className="h-6 w-6 shrink-0" aria-hidden="true" />
               <span>{copy.payBillCta}</span>
@@ -245,7 +245,7 @@ export function VerdictCard({
             <button
               type="button"
               onClick={onEscalateFamily}
-              className="inline-flex min-h-[58px] cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-ink px-6 py-3 text-lg font-bold text-white shadow-soft transition-colors hover:bg-ink-muted"
+              className="inline-flex min-h-[58px] cursor-pointer items-center justify-center gap-2.5 rounded-full bg-cobalt px-7 py-3 text-lg font-semibold text-paper shadow-soft transition-colors hover:bg-cobalt-hover"
             >
               <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
               <span>{copy.escalateFamilyCta}</span>
