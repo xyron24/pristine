@@ -12,6 +12,10 @@ import {
   Users,
   X,
 } from "lucide-react";
+import {
+  IncomingCallSimulator,
+  type CallInterruptPayload,
+} from "@/components/IncomingCallSimulator";
 import { createCustomMessage } from "@/data/seedMessages";
 import { getUiCopy } from "@/lib/copy";
 import type {
@@ -33,6 +37,7 @@ interface SimulatedPhoneProps {
   onTabChange: (tab: PhoneTab) => void;
   onSelectAndCheck: (message: InboxMessage) => void;
   onAddCustomMessage: (message: InboxMessage) => void;
+  onScamCallInterrupt: (payload: CallInterruptPayload) => void;
   onMinimize: () => void;
   onToggleMaximize?: () => void;
 }
@@ -48,6 +53,7 @@ export function SimulatedPhone({
   onTabChange,
   onSelectAndCheck,
   onAddCustomMessage,
+  onScamCallInterrupt,
   onMinimize,
   onToggleMaximize,
 }: SimulatedPhoneProps) {
@@ -299,15 +305,10 @@ export function SimulatedPhone({
         )}
 
         {activeTab === "call" && (
-          <div className="rounded-xl border border-paper-border bg-paper-card p-5 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-scam-bg text-scam">
-              <PhoneIncoming className="h-7 w-7" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-lg font-bold text-ink">
-              Live Scam-Call Simulator
-            </h3>
-            <p className="mt-2 text-base text-ink-muted">{copy.comingInCallTab}</p>
-          </div>
+          <IncomingCallSimulator
+            language={language}
+            onScamInterrupt={onScamCallInterrupt}
+          />
         )}
 
         {activeTab === "family" && (

@@ -12,6 +12,8 @@ import {
   Users,
 } from "lucide-react";
 import { CompanionPanel } from "@/components/CompanionPanel";
+import type { CallInterruptPayload } from "@/components/IncomingCallSimulator";
+import { RedShieldOverlay } from "@/components/RedShieldOverlay";
 import { SimulatedPhone, type PhoneTab } from "@/components/SimulatedPhone";
 import { SEED_MESSAGES } from "@/data/seedMessages";
 import { useVoiceIO } from "@/hooks/useVoiceIO";
@@ -49,6 +51,8 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     string | undefined
   >(undefined);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [activeCallInterrupt, setActiveCallInterrupt] =
+    useState<CallInterruptPayload | null>(null);
 
   const copy = getUiCopy(language);
   const runAnalysisRef = useRef<
@@ -213,6 +217,24 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     setActivePhoneTab(tab);
     setDesktopMode("split");
   };
+
+  const handleScamCallInterrupt = useCallback(
+    (payload: CallInterruptPayload) => {
+      // Auto-expand companion & close mobile drawer so senior sees the Red Shield cleanly
+      if (desktopMode === "expand-phone") {
+        setDesktopMode("split");
+      }
+      setMobileDrawerOpen(false);
+      setActiveCallInterrupt(payload);
+      voice.playVerdictCue("DHOKHA");
+      if (payload.monitorResult.spokenWarningHi) {
+        void voice.speak(payload.monitorResult.spokenWarningHi, {
+          urgent: true,
+        });
+      }
+    },
+    [desktopMode, voice]
+  );
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
@@ -462,6 +484,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 onTabChange={setActivePhoneTab}
                 onSelectAndCheck={handleSelectAndCheck}
                 onAddCustomMessage={handleAddCustomMessage}
+                onScamCallInterrupt={handleScamCallInterrupt}
                 onMinimize={() => setDesktopMode("focus-companion")}
                 onToggleMaximize={() =>
                   setDesktopMode((prev) =>
@@ -494,10 +517,39 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               onTabChange={setActivePhoneTab}
               onSelectAndCheck={handleSelectAndCheck}
               onAddCustomMessage={handleAddCustomMessage}
+              onScamCallInterrupt={handleScamCallInterrupt}
               onMinimize={() => setMobileDrawerOpen(false)}
             />
           </div>
         </div>
+      )}
+
+      {/* Full-Screen Red Suraksha Shield on Live Scam-Call Interruption */}
+      {activeCallInterrupt && (
+        <RedShieldOverlay
+          interrupt={activeCallInterrupt}
+          language={language}
+          onReplayWarning={() => {
+            voice.playVerdictCue("DHOKHA");
+            void voice.speak(activeCallInterrupt.monitorResult.spokenWarningHi, {
+              urgent: true,
+            });
+          }}
+          onEscalateFamily={() => {
+            setActiveCallInterrupt(null);
+            setActivePhoneTab("family");
+            if (desktopMode === "focus-companion") {
+              setDesktopMode("split");
+            }
+            setActionFeedback(
+              `Blocked scam call (${activeCallInterrupt.callerNumber}) queued for Rohan (Beta)'s Family Alert Log.`
+            );
+          }}
+          onDismiss={() => {
+            voice.stopSpeaking();
+            setActiveCallInterrupt(null);
+          }}
+        />
       )}
     </div>
   );
