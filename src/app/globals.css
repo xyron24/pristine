@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-paper: #faf6ee;
+  --bg-card: #fffdf9;
+  --bg-linen: #efe9dc;
+  --border-stone: #ddd4c4;
+  --ink-primary: #171715;
+  --ink-muted: #4a4842;
+
+  --safe-fg: #14532d;
+  --safe-bg: #ecfdf3;
+  --safe-border: #86efac;
+
+  --scam-fg: #991b1b;
+  --scam-bg: #fef2f2;
+  --scam-border: #fca5a5;
+
+  --caution-fg: #92400e;
+  --caution-bg: #fffbeb;
+  --caution-border: #fcd34d;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink-primary);
+    outline-offset: 2px;
+  }
+}
+
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
