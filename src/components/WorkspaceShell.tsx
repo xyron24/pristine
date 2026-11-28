@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   Columns2,
@@ -14,6 +14,7 @@ import {
 import { CompanionPanel } from "@/components/CompanionPanel";
 import { SimulatedPhone, type PhoneTab } from "@/components/SimulatedPhone";
 import { SEED_MESSAGES } from "@/data/seedMessages";
+import { useVoiceIO } from "@/hooks/useVoiceIO";
 import { getUiCopy } from "@/lib/copy";
 import type { RuntimeCapabilities } from "@/lib/env";
 import type {
@@ -40,7 +41,6 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
   );
   const [activePhoneTab, setActivePhoneTab] = useState<PhoneTab>("inbox");
 
-  const [isListening, setIsListening] = useState(false);
   const [isAnalysing, setIsAnalysing] = useState(false);
   const [lastTranscript, setLastTranscript] = useState("");
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
@@ -51,21 +51,20 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
   const copy = getUiCopy(language);
+  const runAnalysisRef = useRef<
+    (params: {
+      utterance?: string;
+      selectedId?: string | null;
+      overrideMessages?: InboxMessage[];
+    }) => Promise<void>
+  >(async () => undefined);
 
-  const speakPreview = useCallback((text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "hi-IN";
-      utterance.rate = 0.88;
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      // Non-fatal in headless or restricted browser environments
-    }
-  }, []);
+  const voice = useVoiceIO({
+    capabilities,
+    onFinalTranscript: (transcript) => {
+      void runAnalysisRef.current({ utterance: transcript });
+    },
+  });
 
   const runAnalysis = useCallback(
     async (params: {
@@ -107,16 +106,28 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         }
 
         if (data.analysis) {
-          setAnalysis(data.analysis);
+          const nextAnalysis = data.analysis as AnalysisResult;
+          setAnalysis(nextAnalysis);
           setAmbiguousElectricityNote(data.ambiguousElectricityNote);
-          speakPreview(data.analysis.spokenHindi);
+          voice.playVerdictCue(nextAnalysis.verdict);
+          void voice.speak(nextAnalysis.spokenHindi, {
+            urgent: nextAnalysis.verdict === "DHOKHA",
+          });
         } else if (data.controlAction === "REPEAT_SPEECH" && analysis) {
-          speakPreview(analysis.spokenHindi);
+          void voice.speak(analysis.spokenHindi, {
+            urgent: analysis.verdict === "DHOKHA",
+          });
           setActionFeedback("Replaying the explanation aloud.");
         } else if (data.controlAction === "ESCALATE_FAMILY") {
           setActivePhoneTab("family");
+          if (desktopMode === "focus-companion") {
+            setDesktopMode("split");
+          }
           setActionFeedback(
             "Family escalation requested. Opening Rohan (Beta)'s alert log."
+          );
+          void voice.speak(
+            "Rohan ko alert bhejne ke liye parivar log khol diya gaya hai."
           );
         }
       } catch {
@@ -125,21 +136,29 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         setIsAnalysing(false);
       }
     },
-    [analysis, messages, selectedMessageId, speakPreview]
+    [analysis, desktopMode, messages, selectedMessageId, voice]
   );
 
-  const handleToggleListen = useCallback(() => {
-    setIsListening((prev) => !prev);
-  }, []);
+  useEffect(() => {
+    runAnalysisRef.current = runAnalysis;
+  }, [runAnalysis]);
 
-  // Spacebar shortcut for Speak/Stop (strictly ignored inside text inputs & IME)
+  // Spacebar toggles Speak/Stop; Escape stops voice/audio or closes mobile drawer
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || e.repeat) {
         return;
       }
-      if (e.key === "Escape" && mobileDrawerOpen) {
-        setMobileDrawerOpen(false);
+      if (e.key === "Escape") {
+        if (voice.isListening) {
+          voice.stopListening();
+        }
+        if (voice.isSpeaking) {
+          voice.stopSpeaking();
+        }
+        if (mobileDrawerOpen) {
+          setMobileDrawerOpen(false);
+        }
         return;
       }
       if (e.code !== "Space") {
@@ -156,17 +175,16 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         return;
       }
       e.preventDefault();
-      handleToggleListen();
+      voice.toggleListening();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleToggleListen, mobileDrawerOpen]);
+  }, [mobileDrawerOpen, voice]);
 
   const handleSelectAndCheck = (message: InboxMessage) => {
     setSelectedMessageId(message.id);
     setMobileDrawerOpen(false);
-    // If companion was minimized, restore split so senior immediately sees the Verdict Card
     if (desktopMode === "expand-phone") {
       setDesktopMode("split");
     }
@@ -339,16 +357,27 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             language={language}
             largeText={largeText}
             compact={desktopMode === "expand-phone"}
-            isListening={isListening}
+            isListening={voice.isListening}
+            isSpeaking={voice.isSpeaking}
+            muted={voice.muted}
             isAnalysing={isAnalysing}
+            speechSupported={voice.speechSupported}
+            interimTranscript={voice.interimTranscript}
+            voiceNotice={voice.voiceNotice}
             lastTranscript={lastTranscript}
             analysis={analysis}
             matchedMessage={matchedMessage}
             ambiguousElectricityNote={ambiguousElectricityNote}
             actionFeedback={actionFeedback}
-            onToggleListen={handleToggleListen}
+            onToggleListen={voice.toggleListening}
+            onToggleMute={() => voice.setMuted(!voice.muted)}
+            onStopSpeaking={voice.stopSpeaking}
             onSubmitQuery={(utterance) => void runAnalysis({ utterance })}
-            onReplay={speakPreview}
+            onReplay={(spokenHindi) =>
+              void voice.speak(spokenHindi, {
+                urgent: analysis?.verdict === "DHOKHA",
+              })
+            }
             onInitiatePayBill={() =>
               setActionFeedback(
                 "Two-step spoken consent payment gate activates here after read-back."
