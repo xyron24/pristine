@@ -61,6 +61,7 @@ export function IncomingCallSimulator({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [liveMicMode, setLiveMicMode] = useState(false);
   const [liveMicTranscript, setLiveMicTranscript] = useState("");
+  const [micError, setMicError] = useState<string | null>(null);
   const [monitor, setMonitor] = useState<CallMonitorResult>(() =>
     evaluateCallTranscript("")
   );
@@ -187,12 +188,20 @@ export function IncomingCallSimulator({
   };
 
   const startLiveScammerMic = () => {
+    setMicError(null);
     const win = window as unknown as {
       SpeechRecognition?: LiveRecognitionCtor;
       webkitSpeechRecognition?: LiveRecognitionCtor;
     };
     const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
     if (!Ctor) {
+      setMicError(
+        "Live mic requires Google Chrome on http://localhost:3000. Use 'Simulate Incoming Call' above in this browser."
+      );
+      return;
+    }
+    if (!window.isSecureContext) {
+      setMicError("Open http://localhost:3000 (not 0.0.0.0) to use the microphone.");
       return;
     }
 
@@ -359,6 +368,12 @@ export function IncomingCallSimulator({
             </button>
           )}
         </div>
+
+        {micError && (
+          <p role="alert" className="mt-3 text-xs font-bold text-scam">
+            {micError}
+          </p>
+        )}
       </div>
 
       {/* Live Call Monitor Screen */}

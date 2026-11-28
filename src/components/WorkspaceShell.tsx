@@ -890,7 +890,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 : "hidden xl:block xl:w-[420px] xl:shrink-0"
             }
           >
-            <div className="sticky top-[88px] max-h-[calc(100dvh-112px)] overflow-hidden">
+            <div className="sticky top-[88px] flex h-[calc(100dvh-112px)] flex-col overflow-hidden">
               <SimulatedPhone
                 messages={messages}
                 selectedMessageId={selectedMessageId}
@@ -926,7 +926,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           aria-label="Simulated Senior Phone Drawer"
           className="fixed inset-0 z-40 flex justify-end bg-ink/45 xl:hidden"
         >
-          <div className="h-full w-full max-w-md bg-paper-linen p-3 shadow-elevated">
+          <div className="flex h-full w-full max-w-md flex-col bg-paper-linen p-3 shadow-elevated">
             <SimulatedPhone
               messages={messages}
               selectedMessageId={selectedMessageId}

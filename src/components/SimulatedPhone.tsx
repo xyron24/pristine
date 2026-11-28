@@ -146,7 +146,7 @@ export function SimulatedPhone({
   return (
     <section
       aria-label="Simulated Senior Phone Testbench"
-      className="flex h-full flex-col rounded-2xl border border-paper-border bg-paper-linen shadow-soft"
+      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-paper-border bg-paper-linen shadow-soft"
     >
       {/* Testbench Header with Minimize & Maximize Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-border px-4 py-3.5 sm:px-5">
@@ -298,7 +298,7 @@ export function SimulatedPhone({
       </div>
 
       {/* Tab Panels */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {activeTab === "inbox" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">

@@ -2,11 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RuntimeCapabilities } from "@/lib/env";
-import {
-  playListenStartCue,
-  playListenStopCue,
-  playVerdictSound,
-} from "@/lib/soundEffects";
+import { playListenStopCue, playVerdictSound } from "@/lib/soundEffects";
 import type { VerdictLevel } from "@/types/suraksha";
 
 interface SpeechRecognitionAlternativeLike {
@@ -30,6 +26,7 @@ interface SpeechRecognitionEventLike {
 
 interface SpeechRecognitionErrorEventLike {
   error: string;
+  message?: string;
 }
 
 interface SpeechRecognitionInstance {
@@ -114,24 +111,33 @@ export function useVoiceIO({
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
-  const finalCapturedRef = useRef(false);
-  const latestInterimRef = useRef("");
+  const silenceTimerRef = useRef<number | null>(null);
+  const finalSubmittedRef = useRef(false);
+  const capturedTranscriptRef = useRef("");
+  const langFallbackTriedRef = useRef(false);
   const finalCallbackRef = useRef(onFinalTranscript);
 
   useEffect(() => {
     finalCallbackRef.current = onFinalTranscript;
   }, [onFinalTranscript]);
 
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current !== null) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     const supported = Boolean(getSpeechRecognitionCtor());
     setSpeechSupported(supported);
 
-    // Pre-warm voice list in Chrome/Safari
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.getVoices();
     }
 
     return () => {
+      clearSilenceTimer();
       try {
         recognitionRef.current?.abort();
       } catch {
@@ -145,7 +151,7 @@ export function useVoiceIO({
         window.speechSynthesis.cancel();
       }
     };
-  }, []);
+  }, [clearSilenceTimer]);
 
   const stopSpeaking = useCallback(() => {
     if (activeAudioRef.current) {
@@ -163,34 +169,31 @@ export function useVoiceIO({
     setIsSpeaking(false);
   }, []);
 
-  const speakWithBrowser = useCallback(
-    (text: string, urgent: boolean) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        return;
+  const speakWithBrowser = useCallback((text: string, urgent: boolean) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "hi-IN";
+      utterance.rate = urgent ? 0.95 : 0.88;
+      utterance.pitch = 1.0;
+
+      const hindiVoice = pickBestHindiVoice();
+      if (hindiVoice) {
+        utterance.voice = hindiVoice;
       }
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "hi-IN";
-        utterance.rate = urgent ? 0.95 : 0.88;
-        utterance.pitch = 1.0;
 
-        const hindiVoice = pickBestHindiVoice();
-        if (hindiVoice) {
-          utterance.voice = hindiVoice;
-        }
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
 
-        utterance.onstart = () => setIsSpeaking(true);
-        utterance.onend = () => setIsSpeaking(false);
-        utterance.onerror = () => setIsSpeaking(false);
-
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        setIsSpeaking(false);
-      }
-    },
-    []
-  );
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setIsSpeaking(false);
+    }
+  }, []);
 
   const speak = useCallback(
     async (text: string, options?: { urgent?: boolean }) => {
@@ -202,7 +205,6 @@ export function useVoiceIO({
       stopSpeaking();
       const urgent = Boolean(options?.urgent);
 
-      // Try optional cloud TTS upgrade only when a cloud key is configured
       if (capabilities.ttsProvider !== "browser-speech-synthesis") {
         try {
           const res = await fetch("/api/speak", {
@@ -244,7 +246,16 @@ export function useVoiceIO({
     [capabilities.ttsProvider, muted, speakWithBrowser, stopSpeaking]
   );
 
+  const flushCapturedTranscript = useCallback(() => {
+    const clean = capturedTranscriptRef.current.trim();
+    if (!finalSubmittedRef.current && clean) {
+      finalSubmittedRef.current = true;
+      finalCallbackRef.current(clean);
+    }
+  }, []);
+
   const stopListening = useCallback(() => {
+    clearSilenceTimer();
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
@@ -256,98 +267,143 @@ export function useVoiceIO({
     if (!muted) {
       playListenStopCue();
     }
-  }, [muted]);
+    flushCapturedTranscript();
+  }, [clearSilenceTimer, flushCapturedTranscript, muted]);
+
+  const launchRecognition = useCallback(
+    (langCode: string) => {
+      const RecognitionCtor = getSpeechRecognitionCtor();
+      if (!RecognitionCtor) {
+        setSpeechSupported(false);
+        setIsListening(false);
+        setVoiceNotice(
+          "This browser does not support Web Speech recognition. Open http://localhost:3000 in Google Chrome or tap any 1-tap spoken prompt below."
+        );
+        return;
+      }
+
+      if (typeof window !== "undefined" && !window.isSecureContext) {
+        setIsListening(false);
+        setVoiceNotice(
+          "Microphone requires a secure context. Please open http://localhost:3000 (not 0.0.0.0 or a LAN IP)."
+        );
+        return;
+      }
+
+      const recognition = new RecognitionCtor();
+      recognition.lang = langCode;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event) => {
+        let combined = "";
+        let hasFinalSegment = false;
+
+        for (let i = 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const text = result[0]?.transcript ?? "";
+          combined += `${text} `;
+          if (result.isFinal) {
+            hasFinalSegment = true;
+          }
+        }
+
+        const clean = combined.trim();
+        if (clean) {
+          capturedTranscriptRef.current = clean;
+          setInterimTranscript(clean);
+
+          // Auto-stop smoothly after 2.2s of silence once speech is captured
+          clearSilenceTimer();
+          silenceTimerRef.current = window.setTimeout(
+            () => {
+              try {
+                recognition.stop();
+              } catch {
+                // Ignore
+              }
+            },
+            hasFinalSegment ? 1600 : 2800
+          );
+        }
+      };
+
+      recognition.onerror = (event) => {
+        clearSilenceTimer();
+
+        // Automatically retry with en-IN if hi-IN is not supported in this browser
+        if (
+          event.error === "language-not-supported" &&
+          langCode === "hi-IN" &&
+          !langFallbackTriedRef.current
+        ) {
+          langFallbackTriedRef.current = true;
+          launchRecognition("en-IN");
+          return;
+        }
+
+        setIsListening(false);
+
+        if (event.error === "no-speech") {
+          setVoiceNotice(
+            "साफ़ सुनाई नहीं दिया, कृपया माइक के पास आकर दोबारा बोलिए। (No speech heard, please try again.)"
+          );
+        } else if (
+          event.error === "not-allowed" ||
+          event.error === "service-not-allowed"
+        ) {
+          setVoiceNotice(
+            "Microphone permission blocked. Click the lock/mic icon in your browser address bar -> Allow Microphone, then tap Speak again."
+          );
+        } else if (event.error === "audio-capture") {
+          setVoiceNotice(
+            "No active microphone detected. Check macOS System Settings -> Privacy & Security -> Microphone for your browser."
+          );
+        } else if (event.error === "network") {
+          setVoiceNotice(
+            "Browser speech service could not connect (common in Brave/Arc or offline mode). Use Google Chrome on http://localhost:3000 for live mic, or use the 1-tap spoken prompts / text box below."
+          );
+        } else if (event.error !== "aborted") {
+          setVoiceNotice(
+            `Microphone stopped (${event.error}). Tap Speak again or use a 1-tap spoken prompt below.`
+          );
+        }
+      };
+
+      recognition.onend = () => {
+        clearSilenceTimer();
+        setIsListening(false);
+        flushCapturedTranscript();
+      };
+
+      recognitionRef.current = recognition;
+      try {
+        setIsListening(true);
+        recognition.start();
+      } catch {
+        setIsListening(false);
+        setVoiceNotice("Could not start microphone. Please tap Speak once more.");
+      }
+    },
+    [clearSilenceTimer, flushCapturedTranscript]
+  );
 
   const startListening = useCallback(() => {
-    const RecognitionCtor = getSpeechRecognitionCtor();
-    if (!RecognitionCtor) {
-      setSpeechSupported(false);
-      setVoiceNotice(
-        "Voice mic is not supported in this browser. Tap any Quick Spoken Prompt chip below or type your question."
-      );
-      return;
-    }
-
     stopSpeaking();
+    clearSilenceTimer();
     setVoiceNotice(null);
     setInterimTranscript("");
-    latestInterimRef.current = "";
-    finalCapturedRef.current = false;
+    capturedTranscriptRef.current = "";
+    finalSubmittedRef.current = false;
+    langFallbackTriedRef.current = false;
 
-    const recognition = new RecognitionCtor();
-    recognition.lang = "hi-IN";
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-      if (!muted) {
-        playListenStartCue();
-      }
-    };
-
-    recognition.onresult = (event) => {
-      let interim = "";
-      let finalText = "";
-
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results[i];
-        const transcript = result[0]?.transcript ?? "";
-        if (result.isFinal) {
-          finalText += `${transcript} `;
-        } else {
-          interim += transcript;
-        }
-      }
-
-      if (interim.trim()) {
-        latestInterimRef.current = interim.trim();
-        setInterimTranscript(interim.trim());
-      }
-
-      if (finalText.trim()) {
-        finalCapturedRef.current = true;
-        const cleanFinal = finalText.trim();
-        latestInterimRef.current = cleanFinal;
-        setInterimTranscript(cleanFinal);
-        finalCallbackRef.current(cleanFinal);
-      }
-    };
-
-    recognition.onerror = (event) => {
-      setIsListening(false);
-      if (event.error === "no-speech") {
-        setVoiceNotice(
-          "साफ़ सुनाई नहीं दिया, कृपया पास से दोबारा बोलिए। (No speech heard, please try again.)"
-        );
-      } else if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        setVoiceNotice(
-          "Microphone permission blocked. Allow mic access in browser settings or use the 1-tap spoken prompts below."
-        );
-      } else if (event.error !== "aborted") {
-        setVoiceNotice(
-          "Mic capture paused. Tap Speak again or use a Quick Spoken Prompt below."
-        );
-      }
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-      if (!finalCapturedRef.current && latestInterimRef.current.trim()) {
-        finalCapturedRef.current = true;
-        finalCallbackRef.current(latestInterimRef.current.trim());
-      }
-    };
-
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-    } catch {
-      setIsListening(false);
-      setVoiceNotice("Could not start microphone. Please tap Speak once more.");
-    }
-  }, [muted, stopSpeaking]);
+    launchRecognition("hi-IN");
+  }, [clearSilenceTimer, launchRecognition, stopSpeaking]);
 
   const toggleListening = useCallback(() => {
     if (isListening) {
