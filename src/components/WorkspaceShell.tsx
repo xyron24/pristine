@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { CompanionPanel } from "@/components/CompanionPanel";
+import type { SafetyHistoryItem } from "@/components/HistoryDrawer";
 import type { CallInterruptPayload } from "@/components/IncomingCallSimulator";
 import { RedShieldOverlay } from "@/components/RedShieldOverlay";
 import { SimulatedPhone, type PhoneTab } from "@/components/SimulatedPhone";
@@ -27,9 +28,18 @@ import { getUiCopy } from "@/lib/copy";
 import type { RuntimeCapabilities } from "@/lib/env";
 import type {
   AnalysisResult,
+  BillPaymentReceipt,
+  FamilyAlert,
   InboxMessage,
   UiLanguage,
+  VerdictLevel,
 } from "@/types/suraksha";
+
+const STORAGE_KEYS = {
+  history: "buzurg-suraksha:history:v1",
+  alerts: "buzurg-suraksha:alerts:v1",
+  receipts: "buzurg-suraksha:receipts:v1",
+};
 
 type DesktopWorkspaceMode = "split" | "focus-companion" | "expand-phone";
 
@@ -64,6 +74,61 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
   );
   const [isSubmittingBill, setIsSubmittingBill] = useState(false);
 
+  const [familyAlerts, setFamilyAlerts] = useState<FamilyAlert[]>([]);
+  const [billReceipts, setBillReceipts] = useState<BillPaymentReceipt[]>([]);
+  const [historyItems, setHistoryItems] = useState<SafetyHistoryItem[]>([]);
+  const [unreadFamilyCount, setUnreadFamilyCount] = useState(0);
+  const [hydratedStorage, setHydratedStorage] = useState(false);
+
+  // Hydrate persisted family alerts, demo receipts, and last-10 safety history
+  useEffect(() => {
+    try {
+      const savedHistory = window.localStorage.getItem(STORAGE_KEYS.history);
+      const savedAlerts = window.localStorage.getItem(STORAGE_KEYS.alerts);
+      const savedReceipts = window.localStorage.getItem(STORAGE_KEYS.receipts);
+      if (savedHistory) setHistoryItems(JSON.parse(savedHistory));
+      if (savedAlerts) setFamilyAlerts(JSON.parse(savedAlerts));
+      if (savedReceipts) setBillReceipts(JSON.parse(savedReceipts));
+    } catch {
+      // Ignore storage errors in private browsing mode
+    } finally {
+      setHydratedStorage(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedStorage) return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.history,
+        JSON.stringify(historyItems.slice(0, 10))
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS.alerts,
+        JSON.stringify(familyAlerts.slice(0, 15))
+      );
+      window.localStorage.setItem(
+        STORAGE_KEYS.receipts,
+        JSON.stringify(billReceipts.slice(0, 15))
+      );
+    } catch {
+      // Non-fatal if storage quota unavailable
+    }
+  }, [billReceipts, familyAlerts, historyItems, hydratedStorage]);
+
+  const recordHistory = useCallback((entry: Omit<SafetyHistoryItem, "id" | "timestamp">) => {
+    setHistoryItems((prev) =>
+      [
+        {
+          ...entry,
+          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: new Date().toISOString(),
+        },
+        ...prev,
+      ].slice(0, 10)
+    );
+  }, []);
+
   const copy = getUiCopy(language);
   const runAnalysisRef = useRef<
     (params: {
@@ -79,6 +144,50 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       void runAnalysisRef.current({ utterance: transcript });
     },
   });
+
+  const escalateToFamily = useCallback(
+    async (params: {
+      sourceType: "MESSAGE" | "SCAM_CALL";
+      verdict: VerdictLevel;
+      senderLabel: string;
+      originalSnippet: string;
+      matchedReasons: string[];
+    }) => {
+      try {
+        const res = await fetch("/api/escalate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            recipientName: "Rohan (Beta)",
+            ...params,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.alert) {
+          setActionFeedback("Could not send family alert. Please retry.");
+          return;
+        }
+
+        const createdAlert = data.alert as FamilyAlert;
+        setFamilyAlerts((prev) => [createdAlert, ...prev].slice(0, 15));
+        setUnreadFamilyCount((prev) => prev + 1);
+        setActivePhoneTab("family");
+        if (desktopMode === "focus-companion") {
+          setDesktopMode("split");
+        }
+        setActionFeedback(
+          `Alert sent to ${createdAlert.recipientName}. Visible in the Family Log tab.`
+        );
+        voice.playVerdictCue("SURAKSHIT");
+        if (data.spokenHindi) {
+          void voice.speak(data.spokenHindi);
+        }
+      } catch {
+        setActionFeedback("Could not send family alert due to network error.");
+      }
+    },
+    [desktopMode, voice]
+  );
 
   const submitBillConsent = useCallback(
     async (utterance: string) => {
@@ -117,13 +226,24 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         }
 
         if (data.status === "PAID" && data.receipt) {
+          const paidReceipt = data.receipt as BillPaymentReceipt;
           setConsentState((prev) =>
             transitionConsentState(prev, {
               type: "MARK_PAID",
-              receipt: data.receipt,
+              receipt: paidReceipt,
               utterance,
             })
           );
+          setBillReceipts((prev) => [paidReceipt, ...prev].slice(0, 15));
+          recordHistory({
+            kind: "BILL_PAID",
+            verdict: "SURAKSHIT",
+            title: `Paid ${paidReceipt.billerName} (₹${paidReceipt.amountInr.toLocaleString("en-IN")})`,
+            snippet: `Receipt ${paidReceipt.receiptId}`,
+            spokenHindi:
+              data.spokenHindi ||
+              `भुगतान पूरा हुआ। रसीद संख्या ${paidReceipt.receiptId} है।`,
+          });
           voice.playVerdictCue("SURAKSHIT");
           if (data.spokenHindi) {
             void voice.speak(data.spokenHindi);
@@ -154,7 +274,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         setIsSubmittingBill(false);
       }
     },
-    [consentState, voice]
+    [consentState, recordHistory, voice]
   );
 
   const startBillReadback = useCallback(
@@ -243,6 +363,19 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             return;
           }
 
+          recordHistory({
+            kind: "MESSAGE_CHECK",
+            verdict: nextAnalysis.verdict,
+            title:
+              language === "hi"
+                ? nextAnalysis.headlineHi
+                : nextAnalysis.headlineEn,
+            snippet: resolvedMsg
+              ? `${resolvedMsg.senderHeader}: ${resolvedMsg.previewEn}`
+              : params.utterance ?? "Spoken query",
+            spokenHindi: nextAnalysis.spokenHindi,
+          });
+
           voice.playVerdictCue(nextAnalysis.verdict);
           void voice.speak(nextAnalysis.spokenHindi, {
             urgent: nextAnalysis.verdict === "DHOKHA",
@@ -253,16 +386,24 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           });
           setActionFeedback("Replaying the explanation aloud.");
         } else if (data.controlAction === "ESCALATE_FAMILY") {
-          setActivePhoneTab("family");
-          if (desktopMode === "focus-companion") {
-            setDesktopMode("split");
-          }
-          setActionFeedback(
-            "Family escalation requested. Opening Rohan (Beta)'s alert log."
-          );
-          void voice.speak(
-            "Rohan ko alert bhejne ke liye parivar log khol diya gaya hai."
-          );
+          const targetMsg =
+            matchedMessage ??
+            messages.find((m) => m.id === selectedMessageId) ??
+            messages[0];
+          const verdictToSend: VerdictLevel =
+            analysis?.verdict ?? "PUCCA_NAHI";
+          const reasons =
+            analysis?.redFlags.map((f) => f.labelEn) ?? [
+              "Flagged by Dada Ji for family confirmation.",
+            ];
+          await escalateToFamily({
+            sourceType: "MESSAGE",
+            verdict: verdictToSend,
+            senderLabel: targetMsg?.senderHeader ?? "Unknown Sender",
+            originalSnippet:
+              targetMsg?.body ?? lastTranscript ?? "Suspicious message",
+            matchedReasons: reasons,
+          });
         }
       } catch {
         setActionFeedback("Network check failed. Please retry.");
@@ -273,8 +414,12 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     [
       analysis,
       consentState.phase,
-      desktopMode,
+      escalateToFamily,
+      language,
+      lastTranscript,
+      matchedMessage,
       messages,
+      recordHistory,
       selectedMessageId,
       startBillReadback,
       submitBillConsent,
@@ -352,8 +497,15 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     });
   };
 
-  const openDockedTab = (tab: PhoneTab) => {
+  const handlePhoneTabChange = (tab: PhoneTab) => {
     setActivePhoneTab(tab);
+    if (tab === "family") {
+      setUnreadFamilyCount(0);
+    }
+  };
+
+  const openDockedTab = (tab: PhoneTab) => {
+    handlePhoneTabChange(tab);
     setDesktopMode("split");
   };
 
@@ -365,6 +517,13 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       }
       setMobileDrawerOpen(false);
       setActiveCallInterrupt(payload);
+      recordHistory({
+        kind: "SCAM_CALL",
+        verdict: "DHOKHA",
+        title: `Blocked Scam Call (${payload.callerNumber})`,
+        snippet: payload.callerLabel,
+        spokenHindi: payload.monitorResult.spokenWarningHi,
+      });
       voice.playVerdictCue("DHOKHA");
       if (payload.monitorResult.spokenWarningHi) {
         void voice.speak(payload.monitorResult.spokenWarningHi, {
@@ -372,7 +531,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         });
       }
     },
-    [desktopMode, voice]
+    [desktopMode, recordHistory, voice]
   );
 
   return (
@@ -530,15 +689,16 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             matchedMessage={matchedMessage}
             consentState={consentState}
             isSubmittingBill={isSubmittingBill}
+            historyItems={historyItems}
             ambiguousElectricityNote={ambiguousElectricityNote}
             actionFeedback={actionFeedback}
             onToggleListen={voice.toggleListening}
             onToggleMute={() => voice.setMuted(!voice.muted)}
             onStopSpeaking={voice.stopSpeaking}
             onSubmitQuery={(utterance) => void runAnalysis({ utterance })}
-            onReplay={(spokenHindi) =>
+            onReplay={(spokenHindi, urgent) =>
               void voice.speak(spokenHindi, {
-                urgent: analysis?.verdict === "DHOKHA",
+                urgent: urgent ?? analysis?.verdict === "DHOKHA",
               })
             }
             onInitiatePayBill={() => {
@@ -551,14 +711,23 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             }
             onResetBillConsent={() => setConsentState(createInitialConsentState())}
             onEscalateFamily={() => {
-              setActivePhoneTab("family");
-              if (desktopMode === "focus-companion") {
-                setDesktopMode("split");
-              }
-              setActionFeedback(
-                "Escalation summary prepared for Rohan (Beta)'s Family Alert Log."
-              );
+              const targetMsg =
+                matchedMessage ??
+                messages.find((m) => m.id === selectedMessageId) ??
+                messages[0];
+              void escalateToFamily({
+                sourceType: "MESSAGE",
+                verdict: analysis?.verdict ?? "PUCCA_NAHI",
+                senderLabel: targetMsg?.senderHeader ?? "Unknown Sender",
+                originalSnippet:
+                  targetMsg?.body ?? lastTranscript ?? "Suspicious alert",
+                matchedReasons:
+                  analysis?.redFlags.map((f) => f.labelEn) ?? [
+                    "Escalated for family verification.",
+                  ],
+              });
             }}
+            onClearHistory={() => setHistoryItems([])}
             onMinimizeCompanion={() => setDesktopMode("expand-phone")}
             onExpandCompanion={() => setDesktopMode("split")}
           />
@@ -607,7 +776,9 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-safe-border bg-safe-bg px-2 py-2 text-xs font-bold text-safe transition-colors hover:bg-paper-card"
             >
               <Users className="h-5 w-5" aria-hidden="true" />
-              <span>Beta</span>
+              <span>
+                Beta{familyAlerts.length > 0 ? ` (${familyAlerts.length})` : ""}
+              </span>
             </button>
           </aside>
         ) : (
@@ -625,8 +796,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 activeTab={activePhoneTab}
                 language={language}
                 isExpanded={desktopMode === "expand-phone"}
-                familyAlertCount={0}
-                onTabChange={setActivePhoneTab}
+                familyAlerts={familyAlerts}
+                billReceipts={billReceipts}
+                unreadFamilyCount={unreadFamilyCount}
+                onTabChange={handlePhoneTabChange}
                 onSelectAndCheck={handleSelectAndCheck}
                 onAddCustomMessage={handleAddCustomMessage}
                 onScamCallInterrupt={handleScamCallInterrupt}
@@ -658,8 +831,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               language={language}
               isExpanded={false}
               isDrawer={true}
-              familyAlertCount={0}
-              onTabChange={setActivePhoneTab}
+              familyAlerts={familyAlerts}
+              billReceipts={billReceipts}
+              unreadFamilyCount={unreadFamilyCount}
+              onTabChange={handlePhoneTabChange}
               onSelectAndCheck={handleSelectAndCheck}
               onAddCustomMessage={handleAddCustomMessage}
               onScamCallInterrupt={handleScamCallInterrupt}
@@ -681,14 +856,17 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             });
           }}
           onEscalateFamily={() => {
+            const payload = activeCallInterrupt;
             setActiveCallInterrupt(null);
-            setActivePhoneTab("family");
-            if (desktopMode === "focus-companion") {
-              setDesktopMode("split");
-            }
-            setActionFeedback(
-              `Blocked scam call (${activeCallInterrupt.callerNumber}) queued for Rohan (Beta)'s Family Alert Log.`
-            );
+            void escalateToFamily({
+              sourceType: "SCAM_CALL",
+              verdict: "DHOKHA",
+              senderLabel: `${payload.callerNumber} (${payload.callerLabel})`,
+              originalSnippet: payload.transcriptSnippet,
+              matchedReasons: payload.monitorResult.matchedTriggers.map(
+                (t) => t.labelEn
+              ),
+            });
           }}
           onDismiss={() => {
             voice.stopSpeaking();

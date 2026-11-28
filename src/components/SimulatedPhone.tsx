@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { FamilyAlertLog } from "@/components/FamilyAlertLog";
 import {
   IncomingCallSimulator,
   type CallInterruptPayload,
@@ -19,6 +20,8 @@ import {
 import { createCustomMessage } from "@/data/seedMessages";
 import { getUiCopy } from "@/lib/copy";
 import type {
+  BillPaymentReceipt,
+  FamilyAlert,
   InboxMessage,
   MessageChannel,
   UiLanguage,
@@ -33,7 +36,9 @@ interface SimulatedPhoneProps {
   language: UiLanguage;
   isExpanded: boolean;
   isDrawer?: boolean;
-  familyAlertCount: number;
+  familyAlerts: FamilyAlert[];
+  billReceipts: BillPaymentReceipt[];
+  unreadFamilyCount: number;
   onTabChange: (tab: PhoneTab) => void;
   onSelectAndCheck: (message: InboxMessage) => void;
   onAddCustomMessage: (message: InboxMessage) => void;
@@ -49,7 +54,9 @@ export function SimulatedPhone({
   language,
   isExpanded,
   isDrawer = false,
-  familyAlertCount,
+  familyAlerts,
+  billReceipts,
+  unreadFamilyCount,
   onTabChange,
   onSelectAndCheck,
   onAddCustomMessage,
@@ -215,8 +222,16 @@ export function SimulatedPhone({
         >
           <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            {copy.tabFamily} ({familyAlertCount})
+            {copy.tabFamily} ({familyAlerts.length + billReceipts.length})
           </span>
+          {unreadFamilyCount > 0 && activeTab !== "family" && (
+            <span
+              aria-label={`${unreadFamilyCount} new family alerts`}
+              className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-scam px-1.5 text-xs font-bold text-white"
+            >
+              {unreadFamilyCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -312,17 +327,11 @@ export function SimulatedPhone({
         )}
 
         {activeTab === "family" && (
-          <div className="rounded-xl border border-paper-border bg-paper-card p-5 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-safe-bg text-safe">
-              <Users className="h-7 w-7" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-lg font-bold text-ink">
-              Rohan (Beta)&apos;s Family Alert Log
-            </h3>
-            <p className="mt-2 text-base text-ink-muted">
-              {copy.comingInFamilyTab}
-            </p>
-          </div>
+          <FamilyAlertLog
+            alerts={familyAlerts}
+            receipts={billReceipts}
+            language={language}
+          />
         )}
       </div>
 

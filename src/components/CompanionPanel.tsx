@@ -15,6 +15,10 @@ import {
   WifiOff,
 } from "lucide-react";
 import { BillConsentCard } from "@/components/BillConsentCard";
+import {
+  HistoryDrawer,
+  type SafetyHistoryItem,
+} from "@/components/HistoryDrawer";
 import { QuickVoiceChips } from "@/components/QuickVoiceChips";
 import { VerdictCard } from "@/components/VerdictCard";
 import type { ConsentMachineState } from "@/lib/consentMachine";
@@ -43,17 +47,19 @@ interface CompanionPanelProps {
   matchedMessage: InboxMessage | null;
   consentState: ConsentMachineState;
   isSubmittingBill: boolean;
+  historyItems: SafetyHistoryItem[];
   ambiguousElectricityNote?: string;
   actionFeedback: string | null;
   onToggleListen: () => void;
   onToggleMute: () => void;
   onStopSpeaking: () => void;
   onSubmitQuery: (utterance: string) => void;
-  onReplay: (spokenHindi: string) => void;
+  onReplay: (spokenHindi: string, urgent?: boolean) => void;
   onInitiatePayBill: () => void;
   onSubmitBillConsent: (utterance: string) => void;
   onResetBillConsent: () => void;
   onEscalateFamily: () => void;
+  onClearHistory: () => void;
   onMinimizeCompanion?: () => void;
   onExpandCompanion?: () => void;
 }
@@ -75,6 +81,7 @@ export function CompanionPanel({
   matchedMessage,
   consentState,
   isSubmittingBill,
+  historyItems,
   ambiguousElectricityNote,
   actionFeedback,
   onToggleListen,
@@ -86,6 +93,7 @@ export function CompanionPanel({
   onSubmitBillConsent,
   onResetBillConsent,
   onEscalateFamily,
+  onClearHistory,
   onMinimizeCompanion,
   onExpandCompanion,
 }: CompanionPanelProps) {
@@ -436,6 +444,14 @@ export function CompanionPanel({
           </p>
         </section>
       )}
+
+      {/* Persisted Last-10 Safety History with 1-Tap Hindi Audio Replay */}
+      <HistoryDrawer
+        items={historyItems}
+        language={language}
+        onReplay={(spokenHindi, urgent) => onReplay(spokenHindi, urgent)}
+        onClear={onClearHistory}
+      />
     </div>
   );
 }
