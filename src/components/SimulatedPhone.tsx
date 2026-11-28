@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Check,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -9,6 +10,7 @@ import {
   Plus,
   SearchCheck,
   Smartphone,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -28,6 +30,7 @@ import type {
 } from "@/types/suraksha";
 
 export type PhoneTab = "inbox" | "call" | "family";
+export type TourStepId = "scam-sms" | "scam-call" | "pay-bill" | "alert-beta";
 
 interface SimulatedPhoneProps {
   messages: InboxMessage[];
@@ -39,6 +42,8 @@ interface SimulatedPhoneProps {
   familyAlerts: FamilyAlert[];
   billReceipts: BillPaymentReceipt[];
   unreadFamilyCount: number;
+  completedTourSteps: TourStepId[];
+  onTriggerTourStep: (step: TourStepId) => void;
   onTabChange: (tab: PhoneTab) => void;
   onSelectAndCheck: (message: InboxMessage) => void;
   onAddCustomMessage: (message: InboxMessage) => void;
@@ -57,6 +62,8 @@ export function SimulatedPhone({
   familyAlerts,
   billReceipts,
   unreadFamilyCount,
+  completedTourSteps,
+  onTriggerTourStep,
   onTabChange,
   onSelectAndCheck,
   onAddCustomMessage,
@@ -73,6 +80,7 @@ export function SimulatedPhone({
   const [formError, setFormError] = useState<string | null>(null);
 
   const openModalBtnRef = useRef<HTMLButtonElement>(null);
+  const modalCardRef = useRef<HTMLDivElement>(null);
   const senderInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -85,6 +93,22 @@ export function SimulatedPhone({
       if (e.key === "Escape") {
         setModalOpen(false);
         openModalBtnRef.current?.focus();
+        return;
+      }
+      if (e.key === "Tab" && modalCardRef.current) {
+        const focusables = modalCardRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -168,6 +192,44 @@ export function SimulatedPhone({
             )}
             <span>{isDrawer ? copy.closePhoneLabel : copy.minimizeLabel}</span>
           </button>
+        </div>
+      </div>
+
+      {/* 60-Second Judge Tour Strip (Keys 1-4) */}
+      <div className="border-b border-paper-border bg-paper px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs font-bold text-ink-muted">
+          <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
+            <Sparkles className="h-3.5 w-3.5 text-safe" aria-hidden="true" />
+            <span>60-Second Judge Tour</span>
+          </span>
+          <span>{completedTourSteps.length}/4 tried</span>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-2">
+          {(
+            [
+              { id: "scam-sms", label: "1. Scam SMS" },
+              { id: "scam-call", label: "2. Scam Call" },
+              { id: "pay-bill", label: "3. Pay Bill" },
+              { id: "alert-beta", label: "4. Alert Beta" },
+            ] as const
+          ).map((step) => {
+            const done = completedTourSteps.includes(step.id);
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => onTriggerTourStep(step.id)}
+                className={`inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                  done
+                    ? "border-safe-border bg-safe-bg text-safe"
+                    : "border-paper-border bg-paper-card text-ink hover:bg-paper-linen"
+                }`}
+              >
+                {done && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                <span className="truncate">{step.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -343,7 +405,10 @@ export function SimulatedPhone({
           aria-labelledby="custom-message-dialog-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-paper-border bg-paper-card p-6 shadow-elevated">
+          <div
+            ref={modalCardRef}
+            className="w-full max-w-lg rounded-2xl border border-paper-border bg-paper-card p-6 shadow-elevated"
+          >
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="custom-message-dialog-title"

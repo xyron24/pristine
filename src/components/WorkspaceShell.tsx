@@ -15,7 +15,11 @@ import { CompanionPanel } from "@/components/CompanionPanel";
 import type { SafetyHistoryItem } from "@/components/HistoryDrawer";
 import type { CallInterruptPayload } from "@/components/IncomingCallSimulator";
 import { RedShieldOverlay } from "@/components/RedShieldOverlay";
-import { SimulatedPhone, type PhoneTab } from "@/components/SimulatedPhone";
+import {
+  SimulatedPhone,
+  type PhoneTab,
+  type TourStepId,
+} from "@/components/SimulatedPhone";
 import { SEED_MESSAGES } from "@/data/seedMessages";
 import { useVoiceIO } from "@/hooks/useVoiceIO";
 import {
@@ -78,7 +82,12 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
   const [billReceipts, setBillReceipts] = useState<BillPaymentReceipt[]>([]);
   const [historyItems, setHistoryItems] = useState<SafetyHistoryItem[]>([]);
   const [unreadFamilyCount, setUnreadFamilyCount] = useState(0);
+  const [completedTourSteps, setCompletedTourSteps] = useState<TourStepId[]>([]);
   const [hydratedStorage, setHydratedStorage] = useState(false);
+
+  const markTourStepDone = useCallback((step: TourStepId) => {
+    setCompletedTourSteps((prev) => (prev.includes(step) ? prev : [...prev, step]));
+  }, []);
 
   // Hydrate persisted family alerts, demo receipts, and last-10 safety history
   useEffect(() => {
@@ -171,6 +180,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         const createdAlert = data.alert as FamilyAlert;
         setFamilyAlerts((prev) => [createdAlert, ...prev].slice(0, 15));
         setUnreadFamilyCount((prev) => prev + 1);
+        markTourStepDone("alert-beta");
         setActivePhoneTab("family");
         if (desktopMode === "focus-companion") {
           setDesktopMode("split");
@@ -186,7 +196,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         setActionFeedback("Could not send family alert due to network error.");
       }
     },
-    [desktopMode, voice]
+    [desktopMode, markTourStepDone, voice]
   );
 
   const submitBillConsent = useCallback(
@@ -235,6 +245,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             })
           );
           setBillReceipts((prev) => [paidReceipt, ...prev].slice(0, 15));
+          markTourStepDone("pay-bill");
           recordHistory({
             kind: "BILL_PAID",
             verdict: "SURAKSHIT",
@@ -274,7 +285,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         setIsSubmittingBill(false);
       }
     },
-    [consentState, recordHistory, voice]
+    [consentState, markTourStepDone, recordHistory, voice]
   );
 
   const startBillReadback = useCallback(
@@ -290,10 +301,11 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       setConsentState((prev) =>
         transitionConsentState(prev, { type: "START_READBACK", session })
       );
+      markTourStepDone("pay-bill");
       voice.playVerdictCue("SURAKSHIT");
       void voice.speak(session.readbackSpokenHi);
     },
-    [voice]
+    [markTourStepDone, voice]
   );
 
   const runAnalysis = useCallback(
@@ -363,6 +375,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             return;
           }
 
+          if (nextAnalysis.verdict === "DHOKHA") {
+            markTourStepDone("scam-sms");
+          }
+
           recordHistory({
             kind: "MESSAGE_CHECK",
             verdict: nextAnalysis.verdict,
@@ -417,6 +433,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       escalateToFamily,
       language,
       lastTranscript,
+      markTourStepDone,
       matchedMessage,
       messages,
       recordHistory,
@@ -431,10 +448,63 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     runAnalysisRef.current = runAnalysis;
   }, [runAnalysis]);
 
-  // Spacebar toggles Speak/Stop; Escape stops voice/audio or closes mobile drawer
+  const handleTriggerTourStep = useCallback(
+    (step: TourStepId) => {
+      if (desktopMode === "focus-companion") {
+        setDesktopMode("split");
+      }
+
+      if (step === "scam-sms") {
+        setActivePhoneTab("inbox");
+        setMobileDrawerOpen(false);
+        void runAnalysis({
+          utterance: "Yeh bijli wala message asli hai kya?",
+          selectedId: "msg-bijli-scam",
+        });
+        return;
+      }
+
+      if (step === "scam-call") {
+        setActivePhoneTab("call");
+        markTourStepDone("scam-call");
+        return;
+      }
+
+      if (step === "pay-bill") {
+        setActivePhoneTab("inbox");
+        setMobileDrawerOpen(false);
+        void runAnalysis({
+          utterance: "Bijli ka bill bhar do",
+          selectedId: "msg-mseb-bill",
+        });
+        return;
+      }
+
+      if (step === "alert-beta") {
+        setMobileDrawerOpen(false);
+        const sbiMsg =
+          messages.find((m) => m.id === "msg-sbi-kyc") ?? messages[0];
+        void escalateToFamily({
+          sourceType: "MESSAGE",
+          verdict: "DHOKHA",
+          senderLabel: sbiMsg?.senderHeader ?? "+91 98312 44019",
+          originalSnippet:
+            sbiMsg?.body ??
+            "Fake SBI YONO PAN-KYC account block with bit.ly link and OTP request.",
+          matchedReasons: [
+            "Sent from personal mobile number impersonating SBI.",
+            "Uses shortened bit.ly link and demands OTP immediately.",
+          ],
+        });
+      }
+    },
+    [desktopMode, escalateToFamily, markTourStepDone, messages, runAnalysis]
+  );
+
+  // Spacebar toggles Speak/Stop; 1-4 run the Judge Tour; Escape stops voice/audio or closes drawer
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing || e.repeat) {
+      if (e.isComposing || e.repeat || e.metaKey || e.ctrlKey || e.altKey) {
         return;
       }
       if (e.key === "Escape") {
@@ -449,17 +519,37 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         }
         return;
       }
-      if (e.code !== "Space") {
-        return;
-      }
+
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (
+      const inEditable =
         tag === "input" ||
         tag === "textarea" ||
-        tag === "button" ||
-        target?.isContentEditable
-      ) {
+        tag === "select" ||
+        target?.isContentEditable;
+
+      if (inEditable) {
+        return;
+      }
+
+      if (e.key === "1") {
+        handleTriggerTourStep("scam-sms");
+        return;
+      }
+      if (e.key === "2") {
+        handleTriggerTourStep("scam-call");
+        return;
+      }
+      if (e.key === "3") {
+        handleTriggerTourStep("pay-bill");
+        return;
+      }
+      if (e.key === "4") {
+        handleTriggerTourStep("alert-beta");
+        return;
+      }
+
+      if (e.code !== "Space" || tag === "button") {
         return;
       }
       e.preventDefault();
@@ -468,7 +558,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileDrawerOpen, voice]);
+  }, [handleTriggerTourStep, mobileDrawerOpen, voice]);
 
   const handleSelectAndCheck = (message: InboxMessage) => {
     setSelectedMessageId(message.id);
@@ -517,6 +607,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       }
       setMobileDrawerOpen(false);
       setActiveCallInterrupt(payload);
+      markTourStepDone("scam-call");
       recordHistory({
         kind: "SCAM_CALL",
         verdict: "DHOKHA",
@@ -531,11 +622,18 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         });
       }
     },
-    [desktopMode, recordHistory, voice]
+    [desktopMode, markTourStepDone, recordHistory, voice]
   );
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-4 focus:py-3 focus:text-base focus:font-bold focus:text-white"
+      >
+        Skip to Buzurg Suraksha Companion
+      </a>
+
       {/* Top Utility Bar: Brand, Language Toggle, Text Scale, Workspace Controls */}
       <header className="sticky top-0 z-30 border-b border-paper-border bg-paper-card/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -663,7 +761,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
       </header>
 
       {/* Main Collapsible Workspace */}
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-6 sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-6 sm:px-6"
+      >
         {/* Left: Buzurg Suraksha Companion (Full or Compact Docked Strip) */}
         <div
           className={
@@ -799,6 +900,8 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 familyAlerts={familyAlerts}
                 billReceipts={billReceipts}
                 unreadFamilyCount={unreadFamilyCount}
+                completedTourSteps={completedTourSteps}
+                onTriggerTourStep={handleTriggerTourStep}
                 onTabChange={handlePhoneTabChange}
                 onSelectAndCheck={handleSelectAndCheck}
                 onAddCustomMessage={handleAddCustomMessage}
@@ -834,6 +937,8 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               familyAlerts={familyAlerts}
               billReceipts={billReceipts}
               unreadFamilyCount={unreadFamilyCount}
+              completedTourSteps={completedTourSteps}
+              onTriggerTourStep={handleTriggerTourStep}
               onTabChange={handlePhoneTabChange}
               onSelectAndCheck={handleSelectAndCheck}
               onAddCustomMessage={handleAddCustomMessage}

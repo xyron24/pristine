@@ -27,6 +27,7 @@
   html {
     background-color: var(--bg-paper);
     color: var(--ink-primary);
+    scroll-padding-top: 96px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

@@ -26,18 +26,39 @@ export function RedShieldOverlay({
   onEscalateFamily,
   onDismiss,
 }: RedShieldOverlayProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const dismissButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
     dismissButtonRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onDismiss();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus?.();
+    };
   }, [onDismiss]);
 
   const { monitorResult } = interrupt;
@@ -63,7 +84,10 @@ export function RedShieldOverlay({
       aria-describedby="red-shield-reason"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#7F1D1D]/95 p-4 sm:p-6"
     >
-      <div className="w-full max-w-2xl rounded-3xl border-4 border-white/90 bg-[#991B1B] p-6 text-white shadow-elevated sm:p-8">
+      <div
+        ref={dialogRef}
+        className="w-full max-w-2xl rounded-3xl border-4 border-white/90 bg-[#991B1B] p-6 text-white shadow-elevated sm:p-8"
+      >
         {/* Top Status Pill */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm font-bold text-[#991B1B]">
