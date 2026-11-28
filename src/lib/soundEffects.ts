@@ -81,7 +81,7 @@ export function playSafeChime(): void {
 }
 
 /**
- * Soft double caution tone for PUCCA_NAHI (Uncertain) verdicts.
+ * Soft double caution tone for PAKKA_NAHI (Uncertain) verdicts.
  */
 export function playCautionTone(): void {
   playToneSequence([
@@ -124,7 +124,7 @@ export function playVerdictSound(verdict: VerdictLevel): void {
     playScamAlertTone();
     return;
   }
-  if (verdict === "PUCCA_NAHI") {
+  if (verdict === "PAKKA_NAHI") {
     playCautionTone();
     return;
   }

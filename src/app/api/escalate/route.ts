@@ -14,7 +14,7 @@ interface EscalateRequestBody {
 }
 
 function isValidVerdict(value: unknown): value is VerdictLevel {
-  return value === "SURAKSHIT" || value === "PUCCA_NAHI" || value === "DHOKHA";
+  return value === "SURAKSHIT" || value === "PAKKA_NAHI" || value === "DHOKHA";
 }
 
 async function deliverOptionalWebhook(
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
   const verdict: VerdictLevel = isValidVerdict(payload.verdict)
     ? payload.verdict
-    : "PUCCA_NAHI";
+    : "PAKKA_NAHI";
   const sourceType = payload.sourceType === "SCAM_CALL" ? "SCAM_CALL" : "MESSAGE";
   const recipientName =
     typeof payload.recipientName === "string" && payload.recipientName.trim()
@@ -87,8 +87,8 @@ export async function POST(request: Request) {
   const verdictLabel =
     verdict === "DHOKHA"
       ? "SCAM / DHOKHA"
-      : verdict === "PUCCA_NAHI"
-        ? "UNCERTAIN / PUCCA NAHI"
+      : verdict === "PAKKA_NAHI"
+        ? "UNCERTAIN / PAKKA NAHI"
         : "SAFE / SURAKSHIT";
 
   const sourceWordHi = sourceType === "SCAM_CALL" ? "नकली कॉल" : "संदिग्ध संदेश";

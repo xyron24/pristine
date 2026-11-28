@@ -30,7 +30,7 @@ export interface GuardOptions {
 
 const VERDICT_RANK: Record<VerdictLevel, number> = {
   SURAKSHIT: 0,
-  PUCCA_NAHI: 1,
+  PAKKA_NAHI: 1,
   DHOKHA: 2,
 };
 
@@ -50,7 +50,7 @@ function parseLlmPayload(rawText: string): LlmStructuredPayload | null {
     const verdict = parsed.verdict;
     if (
       verdict !== "SURAKSHIT" &&
-      verdict !== "PUCCA_NAHI" &&
+      verdict !== "PAKKA_NAHI" &&
       verdict !== "DHOKHA"
     ) {
       return null;
@@ -71,21 +71,21 @@ function parseLlmPayload(rawText: string): LlmStructuredPayload | null {
         ? parsed.headlineHi.trim()
         : verdict === "DHOKHA"
           ? "धोखा है · सावधान रहें"
-          : verdict === "PUCCA_NAHI"
+          : verdict === "PAKKA_NAHI"
             ? "पक्का नहीं · जांच जरूरी है"
             : "सुरक्षित संदेश",
       headlineHinglish: isNonEmptyString(parsed.headlineHinglish)
         ? parsed.headlineHinglish.trim()
         : verdict === "DHOKHA"
           ? "DHOKHA HAI - Savdhan Rahein"
-          : verdict === "PUCCA_NAHI"
-            ? "Pucca Nahi - Savdhani Baratein"
+          : verdict === "PAKKA_NAHI"
+            ? "Pakka Nahi - Savdhani Baratein"
             : "Surakshit Message",
       headlineEn: isNonEmptyString(parsed.headlineEn)
         ? parsed.headlineEn.trim()
         : verdict === "DHOKHA"
           ? "SCAM DETECTED"
-          : verdict === "PUCCA_NAHI"
+          : verdict === "PAKKA_NAHI"
             ? "Uncertain - Caution Advised"
             : "Safe Message",
       spokenHindi: parsed.spokenHindi.trim(),
@@ -117,7 +117,7 @@ function buildLlmPrompt(input: AnalysisInput, layer1: AnalysisResult): string {
     "You are Buzurg Suraksha, a warm, respectful digital safety companion for Indian senior citizens (65+).",
     'Always address the user respectfully in Hindi using "Aap" (never "Tu" or robotic phrasing).',
     "Return ONLY valid JSON matching these exact keys:",
-    "{ verdict: 'SURAKSHIT' | 'PUCCA_NAHI' | 'DHOKHA', headlineHi, headlineHinglish, headlineEn, spokenHindi, explanationHi, explanationHinglish, explanationEn, nextStepHi, nextStepHinglish, nextStepEn }",
+    "{ verdict: 'SURAKSHIT' | 'PAKKA_NAHI' | 'DHOKHA', headlineHi, headlineHinglish, headlineEn, spokenHindi, explanationHi, explanationHinglish, explanationEn, nextStepHi, nextStepHinglish, nextStepEn }",
     "Keep spokenHindi calm, clear, and under 45 words so text-to-speech reads comfortably.",
     `Channel: ${input.channel ?? "Spoken Query"}`,
     `Sender: ${input.senderHeader ?? input.senderName ?? "Unknown"}`,
@@ -202,7 +202,7 @@ async function callOpenAi(
  * - Always runs Layer 1 deterministic Indian scam engine first.
  * - When an optional Gemini or OpenAI key is configured, runs Layer 2 with a 4s timeout.
  * - Enforces a strict non-downgrade safety lock so Layer 2 can never mark a Layer 1 DHOKHA
- *   or unverified-link PUCCA_NAHI as SURAKSHIT.
+ *   or unverified-link PAKKA_NAHI as SURAKSHIT.
  */
 export async function analyseWithGuard(
   input: AnalysisInput,
@@ -243,7 +243,7 @@ export async function analyseWithGuard(
     const mustLockVerdict =
       (layer1.verdict === "DHOKHA" && llmRank < layer1Rank) ||
       (hasCriticalDeterministicFlags(layer1) && llmResult.verdict !== "DHOKHA") ||
-      (layer1.verdict === "PUCCA_NAHI" && llmResult.verdict === "SURAKSHIT");
+      (layer1.verdict === "PAKKA_NAHI" && llmResult.verdict === "SURAKSHIT");
 
     if (mustLockVerdict) {
       return {

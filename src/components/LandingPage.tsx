@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -213,11 +214,14 @@ const LANDING_COPY: Record<
 };
 
 export function LandingPage({ capabilities }: LandingPageProps) {
+  const router = useRouter();
   const [language, setLanguage] = useState<UiLanguage>("en");
+  const [isLaunchingApp, setIsLaunchingApp] = useState(false);
   const isLiveLlm = capabilities.analysisMode === "live-llm";
   const t = LANDING_COPY[language];
 
   useEffect(() => {
+    router.prefetch("/app");
     try {
       const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
       if (saved === "hi" || saved === "hinglish" || saved === "en") {
@@ -226,7 +230,30 @@ export function LandingPage({ capabilities }: LandingPageProps) {
     } catch {
       // Ignore storage access errors
     }
-  }, []);
+  }, [router]);
+
+  const handleLaunchApp = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+      if (prefersReduced) {
+        router.push("/app");
+        return;
+      }
+
+      setIsLaunchingApp(true);
+      window.setTimeout(() => {
+        router.push("/app");
+      }, 320);
+    },
+    [router]
+  );
 
   const handleLanguageChange = (next: UiLanguage) => {
     setLanguage(next);
@@ -308,7 +335,8 @@ export function LandingPage({ capabilities }: LandingPageProps) {
 
             <Link
               href="/app"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-cobalt px-5 py-2 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-cobalt-hover sm:px-6 sm:text-base"
+              onClick={handleLaunchApp}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-cobalt px-5 py-2 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-cobalt-hover active:scale-95 sm:px-6 sm:text-base"
             >
               <span>{t.tryNow}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -358,7 +386,8 @@ export function LandingPage({ capabilities }: LandingPageProps) {
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <Link
                   href="/app"
-                  className="inline-flex min-h-[56px] items-center gap-2.5 rounded-full bg-cobalt px-8 py-3.5 text-base font-semibold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-cobalt-hover sm:text-lg"
+                  onClick={handleLaunchApp}
+                  className="inline-flex min-h-[56px] items-center gap-2.5 rounded-full bg-cobalt px-8 py-3.5 text-base font-semibold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-cobalt-hover active:scale-95 sm:text-lg"
                 >
                   <Mic className="h-5 w-5" aria-hidden="true" />
                   <span>{t.startSpeaking}</span>
@@ -396,7 +425,7 @@ export function LandingPage({ capabilities }: LandingPageProps) {
               </div>
 
               <div className="lg:col-span-6">
-                <HeroVoicePreview />
+                <HeroVoicePreview onLaunchApp={handleLaunchApp} />
               </div>
             </div>
           </Reveal>
@@ -443,56 +472,103 @@ export function LandingPage({ capabilities }: LandingPageProps) {
           </Reveal>
 
           <div className="mt-14 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                ...t.steps[0],
-                image: "/images/flow-sms-tea.jpg",
-                alt: "Morning chai, reading glasses, and smartphone on table",
-              },
-              {
-                ...t.steps[1],
-                image: "/images/flow-call-protection.jpg",
-                alt: "Smiling Indian grandmother feeling relieved holding her phone in sunlight",
-              },
-              {
-                ...t.steps[2],
-                image: null,
-                alt: "",
-              },
-            ].map((step, idx) => (
+            {t.steps.map((step, idx) => (
               <Reveal key={step.num} delayMs={idx * 110}>
-                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-paper-border bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-ink/25 hover:shadow-elevated">
-                  <div className="relative h-52 overflow-hidden bg-paper-linen">
-                    {step.image ? (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={step.image}
-                          alt={step.alt}
-                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                        />
-                      </>
-                    ) : (
-                      <div className="flex h-full w-full flex-col justify-end bg-gradient-to-br from-paper-linen via-paper-sky to-cobalt-border/35 p-5">
+                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border-2 border-paper-border bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-limeSpark hover:shadow-elevated">
+                  <div className="relative h-56 overflow-hidden border-b border-paper-border bg-paper-linen p-5">
+                    <span className="absolute left-4 top-4 z-10 rounded-full border border-limeSpark-border bg-limeSpark px-3.5 py-1 font-serif text-lg font-bold leading-none text-ink shadow-soft">
+                      {step.num}
+                    </span>
+
+                    {/* Step 01 Visual: Tap once & ask in Hindi/Hinglish */}
+                    {idx === 0 && (
+                      <div className="flex h-full flex-col items-center justify-end gap-3 pt-6">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-cobalt text-white ring-8 ring-cobalt/15 transition-transform duration-300 group-hover:scale-105">
+                            <Mic className="h-6 w-6" aria-hidden="true" />
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            className="flex h-8 items-center gap-1"
+                          >
+                            {[12, 24, 30, 18, 26, 14].map((h, i) => (
+                              <span
+                                key={i}
+                                style={{
+                                  height: `${h}px`,
+                                  animationDelay: `${i * 110}ms`,
+                                }}
+                                className="animate-voice-bar w-1 rounded-full bg-cobalt"
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="w-full rounded-xl border border-paper-border bg-white px-3.5 py-2.5 shadow-soft">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                            Spoken Hindi · Space
+                          </p>
+                          <p className="mt-0.5 text-sm font-bold text-ink">
+                            “यह बिजली वाला संदेश असली है क्या?”
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Step 02 Visual: Respectful Traffic-Light Verdict */}
+                    {idx === 1 && (
+                      <div className="flex h-full flex-col justify-end gap-2.5 pt-6">
+                        <div className="rounded-xl border border-scam-border bg-scam-bg p-3.5 shadow-soft">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-scam">
+                            <span>DHOKHA · SCAM</span>
+                            <span className="inline-flex items-center gap-1 text-ink">
+                              <Volume2 className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
+                              Hindi Audio
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-xs font-bold leading-snug text-ink">
+                            “रुकिए! यह नकली बिजली संदेश है। कोई ऐप डाउनलोड न करें।”
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between rounded-lg border border-paper-border bg-white px-3 py-1.5 text-[11px] font-semibold text-ink">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-safe" aria-hidden="true" />
+                            Surakshit
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-scam" aria-hidden="true" />
+                            Dhokha
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-caution" aria-hidden="true" />
+                            Pakka Nahi
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Step 03 Visual: Safe Bill Consent + Family Escalation */}
+                    {idx === 2 && (
+                      <div className="flex h-full flex-col justify-end gap-2.5 pt-6">
+                        <div className="flex items-center justify-between rounded-xl border border-safe-border bg-safe-bg px-3.5 py-2 text-xs font-bold text-safe">
+                          <span>MSEDCL ₹1,420</span>
+                          <span>“Haan, pay kar do” ✓</span>
+                        </div>
+
                         <div className="rounded-xl border border-paper-border bg-white p-3.5 shadow-soft">
                           <div className="flex items-center justify-between text-xs font-bold">
                             <span className="text-cobalt">
                               Rohan (Beta) · Family Alert
                             </span>
-                            <span className="text-scam">DHOKHA Blocked</span>
+                            <span className="text-scam">Flagged</span>
                           </div>
-                          <p className="mt-1.5 text-xs font-medium text-ink">
-                            Fake SBI KYC SMS flagged. No OTP or money shared.
-                          </p>
-                          <p className="mt-1 text-[11px] font-semibold text-safe">
-                            ✓ WhatsApp summary ready
+                          <p className="mt-1 text-xs font-medium text-ink">
+                            Fake SBI KYC SMS blocked. No OTP or money shared.
                           </p>
                         </div>
                       </div>
                     )}
-                    <span className="absolute left-4 top-4 rounded-full border border-limeSpark-border bg-limeSpark px-3.5 py-1 font-serif text-xl font-bold leading-none text-ink shadow-soft">
-                      {step.num}
-                    </span>
                   </div>
 
                   <div className="flex flex-1 flex-col p-6">
@@ -528,7 +604,8 @@ export function LandingPage({ capabilities }: LandingPageProps) {
 
                 <Link
                   href="/app"
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-paper-border bg-white px-6 py-2.5 text-base font-semibold text-ink transition-colors hover:border-limeSpark-border hover:bg-limeSpark-soft"
+                  onClick={handleLaunchApp}
+                  className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-paper-border bg-white px-6 py-2.5 text-base font-semibold text-ink transition-colors hover:border-limeSpark-border hover:bg-limeSpark-soft active:scale-95"
                 >
                   <span>{t.openWorkspace}</span>
                   <ArrowRight className="h-4 w-4 text-cobalt" aria-hidden="true" />
@@ -567,13 +644,7 @@ export function LandingPage({ capabilities }: LandingPageProps) {
                 },
               ].map((card, idx) => (
                 <Reveal key={card.index} delayMs={idx * 70}>
-                  <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-paper-border bg-white p-7 shadow-soft transition-all duration-200 hover:border-ink/30">
-                    {/* Subtle 3px chartreuse spark bar on hover */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-[3px] bg-limeSpark opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                    />
-
+                  <article className="group flex h-full flex-col justify-between rounded-2xl border-2 border-paper-border bg-white p-7 shadow-soft transition-all duration-200 hover:border-limeSpark hover:shadow-elevated">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.16em] text-cobalt">
                         {card.index}
@@ -609,7 +680,7 @@ export function LandingPage({ capabilities }: LandingPageProps) {
                                 className="h-2.5 w-2.5 rounded-full bg-caution"
                                 aria-hidden="true"
                               />
-                              Pucca Nahi
+                              Pakka Nahi
                             </span>
                           </div>
 
@@ -738,7 +809,8 @@ export function LandingPage({ capabilities }: LandingPageProps) {
                   <div className="mt-8 flex flex-wrap items-center gap-4">
                     <Link
                       href="/app"
-                      className="inline-flex min-h-[56px] items-center gap-2.5 rounded-full bg-white px-8 py-3.5 text-base font-bold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-limeSpark sm:text-lg"
+                      onClick={handleLaunchApp}
+                      className="inline-flex min-h-[56px] items-center gap-2.5 rounded-full bg-white px-8 py-3.5 text-base font-bold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-limeSpark active:scale-95 sm:text-lg"
                     >
                       <Mic className="h-5 w-5 text-cobalt" aria-hidden="true" />
                       <span>{t.ctaButton}</span>
@@ -778,6 +850,7 @@ export function LandingPage({ capabilities }: LandingPageProps) {
             </a>
             <Link
               href="/app"
+              onClick={handleLaunchApp}
               className="font-semibold text-cobalt hover:text-cobalt-hover"
             >
               Launch App →
@@ -785,6 +858,38 @@ export function LandingPage({ capabilities }: LandingPageProps) {
           </div>
         </div>
       </footer>
+
+      {/* Smooth Brand Launch Transition Veil when entering /app */}
+      {isLaunchingApp && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-launch-veil fixed inset-0 z-50 flex flex-col items-center justify-center bg-cobalt text-white"
+        >
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-cobalt shadow-elevated ring-8 ring-limeSpark/40">
+            <ShieldCheck className="h-10 w-10" aria-hidden="true" />
+          </div>
+          <div aria-hidden="true" className="mt-6 flex h-8 items-center gap-1.5">
+            {[16, 28, 34, 22, 30, 16].map((h, i) => (
+              <span
+                key={i}
+                style={{
+                  height: `${h}px`,
+                  animationDelay: `${i * 80}ms`,
+                }}
+                className="animate-voice-bar w-1.5 rounded-full bg-limeSpark"
+              />
+            ))}
+          </div>
+          <p className="mt-5 font-serif text-2xl font-medium tracking-tight text-white">
+            {language === "hi"
+              ? "बुज़ुर्ग सुरक्षा खुल रहा है..."
+              : language === "hinglish"
+                ? "Buzurg Suraksha khul raha hai..."
+                : "Opening Buzurg Suraksha..."}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

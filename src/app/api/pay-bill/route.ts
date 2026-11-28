@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Server-side Layer 1 safety check: never allow payment on DHOKHA, PUCCA_NAHI, or non-bill messages
+  // Server-side Layer 1 safety check: never allow payment on DHOKHA, PAKKA_NAHI, or non-bill messages
   const verification = analyseInboxMessage(message);
   if (verification.verdict !== "SURAKSHIT" || !message.billDetails) {
     return NextResponse.json(

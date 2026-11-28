@@ -69,7 +69,7 @@ Six pre-loaded realistic Indian messages sit inside the Simulated Senior's Phone
 | AIIMS 3-day diabetes cure | WhatsApp (`Forwarded many times`) | **RED (`DHOKHA`)** | Viral miracle claim urging senior to stop prescribed insulin and doctor's tablets |
 | Genuine MSEDCL bill (`₹1,420`) | SMS (`JX-MSEDCL-S`) | **GREEN (`SURAKSHIT`)** | Official TRAI DLT `-S` service header, consumer number, zero link/OTP pressure, payable bill |
 | Genuine EPFO pension (`₹14,500`) | SMS (`AD-EPFOHO-G`) | **GREEN (`SURAKSHIT`)** | Official `-G` government header, masked account digits, informational credit notice |
-| Courier slot reschedule | SMS (`VD-DLHVRY`) | **AMBER (`PUCCA_NAHI`)** | Plausible delivery alert, but non-standard tracking domain (`dlhvry-slot-india.in`) |
+| Courier slot reschedule | SMS (`VD-DLHVRY`) | **AMBER (`PAKKA_NAHI`)** | Plausible delivery alert, but non-standard tracking domain (`dlhvry-slot-india.in`) |
 
 Tap the green **Speak** button (or press `Space`, or tap a 1-tap spoken prompt chip) and ask in Hindi or Hinglish:
 > *"Yeh bijli wala message asli hai kya?"*
@@ -92,7 +92,7 @@ Ask *"Bijli ka bill bhar do"* (or tap **Pay Verified Bill** on the genuine ₹1,
 3. Scam, uncertain, and non-bill messages are hard-blocked on the server (`HTTP 403`).
 
 ### 4. Voice Family Escalation ("Bete ko bhejo") & History
-On any Red (`DHOKHA`) or Amber (`PUCCA_NAHI`) message or blocked scam call, say *"Bete ko bhej do"* (or tap **Send to Family**):
+On any Red (`DHOKHA`) or Amber (`PAKKA_NAHI`) message or blocked scam call, say *"Bete ko bhej do"* (or tap **Send to Family**):
 
 - Generates a crisp bilingual summary card inside **Rohan (Beta)'s Family Log** (Tab 3) with matched red flags, `"No OTP / Money Shared"` reassurance, a ready-to-open `https://wa.me/?text=...` WhatsApp share link, and optional `FAMILY_WEBHOOK_URL` delivery.
 - Persists the last 10 safety checks, blocked calls, and demo bill receipts in `localStorage` with 1-tap Hindi audio replay.

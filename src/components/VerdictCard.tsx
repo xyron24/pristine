@@ -101,7 +101,7 @@ export function VerdictCard({
             ? "RED · DHOKHA"
             : analysis.verdict === "SURAKSHIT"
               ? "GREEN · SURAKSHIT"
-              : "AMBER · PUCCA NAHI"}
+              : "AMBER · PAKKA NAHI"}
         </span>
       </div>
 

@@ -221,7 +221,7 @@ function composeUncertainExplanation(
   if (lower.includes("parcel") || lower.includes("courier") || lower.includes("delivery")) {
     return {
       headlineHi: "पक्का नहीं · सावधान रहें",
-      headlineHinglish: "Pucca Nahi - Savdhan Rahein",
+      headlineHinglish: "Pakka Nahi - Savdhan Rahein",
       headlineEn: "Uncertain - Verify Before Clicking",
       spokenHindi:
         "इस संदेश पर अभी भरोसा न करें। यह कूरियर पार्सल के नाम से आया है, लेकिन इसमें दिया गया वेबसाइट लिंक आधिकारिक नहीं लग रहा है। इस लिंक पर क्लिक न करें। पहले अपने बेटे या परिवार से पूछ लीजिए।",
@@ -261,7 +261,7 @@ function composeUncertainExplanation(
 
   return {
     headlineHi: "पक्का नहीं · जांच जरूरी है",
-    headlineHinglish: "Pucca Nahi - Savdhani Baratein",
+    headlineHinglish: "Pakka Nahi - Savdhani Baratein",
     headlineEn: "Uncertain - Caution Advised",
     spokenHindi: `इस संदेश के बारे में पक्का नहीं कहा जा सकता। ${topReasonHi} कृपया किसी लिंक पर क्लिक न करें और पहले परिवार के किसी सदस्य से पूछ लें।`,
     explanationHi: `${topReasonHi} बिना जांचे कोई जानकारी या पैसा न भेजें।`,
@@ -434,7 +434,7 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
       evidence: distressMatch[0],
     };
     return {
-      verdict: "PUCCA_NAHI",
+      verdict: "PAKKA_NAHI",
       confidence: 0.9,
       engineUsed: "offline-guard",
       safetyLockApplied: false,
@@ -696,7 +696,7 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
     verdict = "DHOKHA";
     confidence = Math.min(0.99, 0.84 + Math.min(riskScore, 150) * 0.001);
   } else if (riskScore >= 20 || hasUnverifiedExternalUrl || hasHigh) {
-    verdict = "PUCCA_NAHI";
+    verdict = "PAKKA_NAHI";
     confidence = Math.min(0.9, 0.72 + riskScore * 0.003);
   } else if (
     officialDlt ||
@@ -709,7 +709,7 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
     confidence = officialDlt ? 0.95 : 0.85;
   } else {
     // Fail-toward-caution when there are neither scam triggers nor verifiable trust cues
-    verdict = "PUCCA_NAHI";
+    verdict = "PAKKA_NAHI";
     confidence = 0.68;
     addFlag(flags, seenIds, {
       id: "unverified-sender-caution",
@@ -725,7 +725,7 @@ export function analyseWithRuleEngine(input: AnalysisInput): AnalysisResult {
   const copy =
     verdict === "DHOKHA"
       ? composeScamExplanation(input, flags)
-      : verdict === "PUCCA_NAHI"
+      : verdict === "PAKKA_NAHI"
         ? composeUncertainExplanation(input, flags)
         : composeSafeExplanation(input, officialDlt);
 

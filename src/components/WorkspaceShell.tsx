@@ -247,7 +247,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
               utterance,
             })
           );
-          voice.playVerdictCue("PUCCA_NAHI");
+          voice.playVerdictCue("PAKKA_NAHI");
           return;
         }
 
@@ -285,7 +285,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             utterance,
           })
         );
-        voice.playVerdictCue("PUCCA_NAHI");
+        voice.playVerdictCue("PAKKA_NAHI");
         if (data.spokenHindi) {
           void voice.speak(data.spokenHindi);
         }
@@ -423,7 +423,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             messages.find((m) => m.id === selectedMessageId) ??
             messages[0];
           const verdictToSend: VerdictLevel =
-            analysis?.verdict ?? "PUCCA_NAHI";
+            analysis?.verdict ?? "PAKKA_NAHI";
           const reasons =
             analysis?.redFlags.map((f) => f.labelEn) ?? [
               "Flagged by Dada Ji for family confirmation.",
@@ -794,10 +794,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         <div
           className={
             desktopMode === "expand-phone"
-              ? "hidden xl:block xl:w-[240px] xl:shrink-0"
+              ? "animate-panel-left hidden xl:block xl:w-[240px] xl:shrink-0"
               : desktopMode === "split"
-                ? "min-w-0 flex-1 xl:w-[60%] xl:flex-none"
-                : "min-w-0 flex-1"
+                ? "animate-panel-left min-w-0 flex-1 xl:w-[60%] xl:flex-none"
+                : "animate-panel-left min-w-0 flex-1"
           }
         >
           <CompanionPanel
@@ -845,7 +845,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 messages[0];
               void escalateToFamily({
                 sourceType: "MESSAGE",
-                verdict: analysis?.verdict ?? "PUCCA_NAHI",
+                verdict: analysis?.verdict ?? "PAKKA_NAHI",
                 senderLabel: targetMsg?.senderHeader ?? "Unknown Sender",
                 originalSnippet:
                   targetMsg?.body ?? lastTranscript ?? "Suspicious alert",
@@ -912,8 +912,8 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           <div
             className={
               desktopMode === "expand-phone"
-                ? "hidden min-w-0 flex-1 xl:block"
-                : "hidden xl:block xl:w-[40%] xl:min-w-[380px] xl:shrink-0"
+                ? "animate-panel-right hidden min-w-0 flex-1 xl:block"
+                : "animate-panel-right hidden xl:block xl:w-[40%] xl:min-w-[380px] xl:shrink-0"
             }
           >
             <div className="sticky top-[88px] flex h-[calc(100dvh-112px)] flex-col overflow-hidden">

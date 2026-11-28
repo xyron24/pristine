@@ -117,7 +117,7 @@ const COPY_MAP: Record<UiLanguage, UiCopy> = {
     comingInCallTab:
       "Live Digital Arrest scam call interrupter aur Red Shield yahan chalega.",
     comingInFamilyTab:
-      "Kisi bhi DHOKHA ya PUCCA NAHI alert par 'Bete ko bhejo' ke baad summary yahan dikhegi.",
+      "Kisi bhi DHOKHA ya PAKKA NAHI alert par 'Bete ko bhejo' ke baad summary yahan dikhegi.",
   },
   en: {
     brandTitle: "Buzurg Suraksha",

@@ -62,7 +62,11 @@ const PREVIEW_SCENARIOS: PreviewScenario[] = [
 
 const WAVE_HEIGHTS = [24, 42, 68, 92, 54, 84, 100, 62, 78, 46, 88, 56, 36, 64, 30];
 
-export function HeroVoicePreview() {
+interface HeroVoicePreviewProps {
+  onLaunchApp?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+}
+
+export function HeroVoicePreview({ onLaunchApp }: HeroVoicePreviewProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const current = PREVIEW_SCENARIOS[activeIndex];
 
@@ -172,6 +176,7 @@ export function HeroVoicePreview() {
         </span>
         <Link
           href="/app"
+          onClick={onLaunchApp}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-cobalt transition-colors hover:text-cobalt-hover"
         >
           <span>Try live in companion</span>

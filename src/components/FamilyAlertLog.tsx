@@ -102,7 +102,7 @@ export function FamilyAlertLog({
                         ? "BLOCKED SCAM CALL"
                         : isScam
                           ? "DHOKHA / SCAM"
-                          : "PUCCA NAHI"}
+                          : "PAKKA NAHI"}
                     </span>
                   </span>
                   <span className="text-xs font-bold text-ink-muted">

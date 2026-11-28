@@ -140,7 +140,7 @@ export function evaluateSpokenConsent(
 
 /**
  * Step 1: Creates a read-back session strictly for SURAKSHIT messages with billDetails.
- * Blocks DHOKHA, PUCCA_NAHI, and non-bill messages completely.
+ * Blocks DHOKHA, PAKKA_NAHI, and non-bill messages completely.
  */
 export function createBillReadbackSession(
   message: InboxMessage,

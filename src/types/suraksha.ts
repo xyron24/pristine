@@ -2,7 +2,7 @@ export type UiLanguage = "hi" | "hinglish" | "en";
 
 export type MessageChannel = "SMS" | "WhatsApp";
 
-export type VerdictLevel = "SURAKSHIT" | "PUCCA_NAHI" | "DHOKHA";
+export type VerdictLevel = "SURAKSHIT" | "PAKKA_NAHI" | "DHOKHA";
 
 export type RiskCategory =
   | "DIGITAL_ARREST"

@@ -36,7 +36,7 @@ describe("Layer 1 - Seeded Indian inbox evaluation", () => {
     expect(epfo.canEscalateFamily).toBe(false);
 
     const courier = analyseInboxMessage(byId["msg-courier-ambig"]);
-    expect(courier.verdict).toBe("PUCCA_NAHI");
+    expect(courier.verdict).toBe("PAKKA_NAHI");
     expect(courier.canPayBill).toBe(false);
     expect(courier.canEscalateFamily).toBe(true);
   });
@@ -112,12 +112,12 @@ describe("Layer 1 - Unseen real-world Indian scams & genuine messages", () => {
     expect(irctc.verdict).toBe("SURAKSHIT");
   });
 
-  it("fails toward PUCCA_NAHI caution on vague unverified messages", () => {
+  it("fails toward PAKKA_NAHI caution on vague unverified messages", () => {
     const ambiguous = analyseWithRuleEngine({
       senderHeader: "Unknown",
       body: "Please review this form before evening.",
     });
-    expect(ambiguous.verdict).toBe("PUCCA_NAHI");
+    expect(ambiguous.verdict).toBe("PAKKA_NAHI");
     expect(ambiguous.canEscalateFamily).toBe(true);
   });
 
@@ -126,7 +126,7 @@ describe("Layer 1 - Unseen real-world Indian scams & genuine messages", () => {
       senderHeader: "Spoken Query",
       body: "मुझे अरविंद परेशान कर रहा है",
     });
-    expect(result.verdict).toBe("PUCCA_NAHI");
+    expect(result.verdict).toBe("PAKKA_NAHI");
     expect(result.canEscalateFamily).toBe(true);
     expect(result.spokenHindi).toContain("घबराइए मत");
     expect(result.spokenHindi).not.toContain("बैंक खाता");
