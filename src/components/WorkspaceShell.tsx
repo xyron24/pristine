@@ -17,6 +17,12 @@ import { RedShieldOverlay } from "@/components/RedShieldOverlay";
 import { SimulatedPhone, type PhoneTab } from "@/components/SimulatedPhone";
 import { SEED_MESSAGES } from "@/data/seedMessages";
 import { useVoiceIO } from "@/hooks/useVoiceIO";
+import {
+  createBillReadbackSession,
+  createInitialConsentState,
+  transitionConsentState,
+  type ConsentMachineState,
+} from "@/lib/consentMachine";
 import { getUiCopy } from "@/lib/copy";
 import type { RuntimeCapabilities } from "@/lib/env";
 import type {
@@ -53,6 +59,10 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [activeCallInterrupt, setActiveCallInterrupt] =
     useState<CallInterruptPayload | null>(null);
+  const [consentState, setConsentState] = useState<ConsentMachineState>(() =>
+    createInitialConsentState()
+  );
+  const [isSubmittingBill, setIsSubmittingBill] = useState(false);
 
   const copy = getUiCopy(language);
   const runAnalysisRef = useRef<
@@ -70,17 +80,124 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
     },
   });
 
+  const submitBillConsent = useCallback(
+    async (utterance: string) => {
+      if (
+        consentState.phase !== "AWAITING_SPOKEN_CONSENT" ||
+        !consentState.session
+      ) {
+        return;
+      }
+
+      setIsSubmittingBill(true);
+      setLastTranscript(utterance);
+
+      try {
+        const res = await fetch("/api/pay-bill", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messageId: consentState.session.messageId,
+            readbackNonce: consentState.session.readbackNonce,
+            consentUtterance: utterance,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          setConsentState((prev) =>
+            transitionConsentState(prev, {
+              type: "CANCEL",
+              reason: data.error || "Payment verification failed.",
+              utterance,
+            })
+          );
+          voice.playVerdictCue("PUCCA_NAHI");
+          return;
+        }
+
+        if (data.status === "PAID" && data.receipt) {
+          setConsentState((prev) =>
+            transitionConsentState(prev, {
+              type: "MARK_PAID",
+              receipt: data.receipt,
+              utterance,
+            })
+          );
+          voice.playVerdictCue("SURAKSHIT");
+          if (data.spokenHindi) {
+            void voice.speak(data.spokenHindi);
+          }
+          return;
+        }
+
+        setConsentState((prev) =>
+          transitionConsentState(prev, {
+            type: "CANCEL",
+            reason: data.reason || "Cancelled safely by user.",
+            utterance,
+          })
+        );
+        voice.playVerdictCue("PUCCA_NAHI");
+        if (data.spokenHindi) {
+          void voice.speak(data.spokenHindi);
+        }
+      } catch {
+        setConsentState((prev) =>
+          transitionConsentState(prev, {
+            type: "CANCEL",
+            reason: "Network error during payment consent. Cancelled safely.",
+            utterance,
+          })
+        );
+      } finally {
+        setIsSubmittingBill(false);
+      }
+    },
+    [consentState, voice]
+  );
+
+  const startBillReadback = useCallback(
+    (targetMessage: InboxMessage, targetAnalysis: AnalysisResult) => {
+      const session = createBillReadbackSession(targetMessage, targetAnalysis);
+      if (!session) {
+        setActionFeedback(
+          "Payment is blocked: only verified SURAKSHIT bills can enter spoken consent."
+        );
+        return;
+      }
+
+      setConsentState((prev) =>
+        transitionConsentState(prev, { type: "START_READBACK", session })
+      );
+      voice.playVerdictCue("SURAKSHIT");
+      void voice.speak(session.readbackSpokenHi);
+    },
+    [voice]
+  );
+
   const runAnalysis = useCallback(
     async (params: {
       utterance?: string;
       selectedId?: string | null;
       overrideMessages?: InboxMessage[];
     }) => {
+      // While awaiting Step 2 spoken consent, any voice/text input goes strictly to the consent gate
+      if (
+        consentState.phase === "AWAITING_SPOKEN_CONSENT" &&
+        params.utterance &&
+        !params.selectedId
+      ) {
+        await submitBillConsent(params.utterance);
+        return;
+      }
+
       const currentMessages = params.overrideMessages ?? messages;
       const customMessages = currentMessages.filter((m) => m.isCustom);
 
       setIsAnalysing(true);
       setActionFeedback(null);
+      setConsentState(createInitialConsentState());
       if (params.utterance) {
         setLastTranscript(params.utterance);
       }
@@ -102,9 +219,11 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           return;
         }
 
-        if (data.resolution?.matchedMessage) {
-          setMatchedMessage(data.resolution.matchedMessage);
-          setSelectedMessageId(data.resolution.matchedMessage.id);
+        const resolvedMsg: InboxMessage | null =
+          data.resolution?.matchedMessage ?? null;
+        if (resolvedMsg) {
+          setMatchedMessage(resolvedMsg);
+          setSelectedMessageId(resolvedMsg.id);
         } else {
           setMatchedMessage(null);
         }
@@ -113,6 +232,17 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           const nextAnalysis = data.analysis as AnalysisResult;
           setAnalysis(nextAnalysis);
           setAmbiguousElectricityNote(data.ambiguousElectricityNote);
+
+          // If user explicitly asked to pay a verified bill, launch Step 1 Read-Back immediately
+          if (
+            data.resolution?.intent === "PAY_BILL" &&
+            resolvedMsg &&
+            nextAnalysis.canPayBill
+          ) {
+            startBillReadback(resolvedMsg, nextAnalysis);
+            return;
+          }
+
           voice.playVerdictCue(nextAnalysis.verdict);
           void voice.speak(nextAnalysis.spokenHindi, {
             urgent: nextAnalysis.verdict === "DHOKHA",
@@ -140,7 +270,16 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         setIsAnalysing(false);
       }
     },
-    [analysis, desktopMode, messages, selectedMessageId, voice]
+    [
+      analysis,
+      consentState.phase,
+      desktopMode,
+      messages,
+      selectedMessageId,
+      startBillReadback,
+      submitBillConsent,
+      voice,
+    ]
   );
 
   useEffect(() => {
@@ -389,6 +528,8 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
             lastTranscript={lastTranscript}
             analysis={analysis}
             matchedMessage={matchedMessage}
+            consentState={consentState}
+            isSubmittingBill={isSubmittingBill}
             ambiguousElectricityNote={ambiguousElectricityNote}
             actionFeedback={actionFeedback}
             onToggleListen={voice.toggleListening}
@@ -400,11 +541,15 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
                 urgent: analysis?.verdict === "DHOKHA",
               })
             }
-            onInitiatePayBill={() =>
-              setActionFeedback(
-                "Two-step spoken consent payment gate activates here after read-back."
-              )
+            onInitiatePayBill={() => {
+              if (matchedMessage && analysis) {
+                startBillReadback(matchedMessage, analysis);
+              }
+            }}
+            onSubmitBillConsent={(utterance) =>
+              void submitBillConsent(utterance)
             }
+            onResetBillConsent={() => setConsentState(createInitialConsentState())}
             onEscalateFamily={() => {
               setActivePhoneTab("family");
               if (desktopMode === "focus-companion") {

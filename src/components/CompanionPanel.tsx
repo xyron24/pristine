@@ -14,8 +14,10 @@ import {
   VolumeX,
   WifiOff,
 } from "lucide-react";
+import { BillConsentCard } from "@/components/BillConsentCard";
 import { QuickVoiceChips } from "@/components/QuickVoiceChips";
 import { VerdictCard } from "@/components/VerdictCard";
+import type { ConsentMachineState } from "@/lib/consentMachine";
 import { getUiCopy } from "@/lib/copy";
 import type { RuntimeCapabilities } from "@/lib/env";
 import type {
@@ -39,6 +41,8 @@ interface CompanionPanelProps {
   lastTranscript: string;
   analysis: AnalysisResult | null;
   matchedMessage: InboxMessage | null;
+  consentState: ConsentMachineState;
+  isSubmittingBill: boolean;
   ambiguousElectricityNote?: string;
   actionFeedback: string | null;
   onToggleListen: () => void;
@@ -47,6 +51,8 @@ interface CompanionPanelProps {
   onSubmitQuery: (utterance: string) => void;
   onReplay: (spokenHindi: string) => void;
   onInitiatePayBill: () => void;
+  onSubmitBillConsent: (utterance: string) => void;
+  onResetBillConsent: () => void;
   onEscalateFamily: () => void;
   onMinimizeCompanion?: () => void;
   onExpandCompanion?: () => void;
@@ -67,6 +73,8 @@ export function CompanionPanel({
   lastTranscript,
   analysis,
   matchedMessage,
+  consentState,
+  isSubmittingBill,
   ambiguousElectricityNote,
   actionFeedback,
   onToggleListen,
@@ -75,6 +83,8 @@ export function CompanionPanel({
   onSubmitQuery,
   onReplay,
   onInitiatePayBill,
+  onSubmitBillConsent,
+  onResetBillConsent,
   onEscalateFamily,
   onMinimizeCompanion,
   onExpandCompanion,
@@ -380,8 +390,23 @@ export function CompanionPanel({
         </form>
       </section>
 
-      {/* Active Verdict Card OR Calm Welcome Card */}
-      {analysis ? (
+      {/* One Decision Per Screen: Active Bill Consent Gate takes focus over Verdict Card */}
+      {consentState.phase !== "IDLE" ? (
+        <BillConsentCard
+          consentState={consentState}
+          language={language}
+          largeText={largeText}
+          isSubmitting={isSubmittingBill}
+          onReplayReadback={onReplay}
+          onSubmitConsent={onSubmitBillConsent}
+          onStartVoiceForConsent={() => {
+            if (!isListening) {
+              onToggleListen();
+            }
+          }}
+          onReset={onResetBillConsent}
+        />
+      ) : analysis ? (
         <VerdictCard
           analysis={analysis}
           matchedMessage={matchedMessage}
