@@ -250,7 +250,7 @@ export function LandingPage({ capabilities }: LandingPageProps) {
       setIsLaunchingApp(true);
       window.setTimeout(() => {
         router.push("/app");
-      }, 320);
+      }, 600);
     },
     [router]
   );
@@ -322,11 +322,10 @@ export function LandingPage({ capabilities }: LandingPageProps) {
                   type="button"
                   aria-pressed={language === item.id}
                   onClick={() => handleLanguageChange(item.id)}
-                  className={`min-h-[34px] cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors ${
-                    language === item.id
-                      ? "bg-white text-ink shadow-soft"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
+                  className={`min-h-[34px] cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors ${language === item.id
+                    ? "bg-white text-ink shadow-soft"
+                    : "text-ink-muted hover:text-ink"
+                    }`}
                 >
                   {item.label}
                 </button>
