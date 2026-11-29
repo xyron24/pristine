@@ -29,7 +29,7 @@ async function deliverOptionalWebhook(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        event: "buzurg_suraksha_family_alert",
+        event: "pristine_family_alert",
         alert,
       }),
       signal: controller.signal,
@@ -94,12 +94,12 @@ export async function POST(request: Request) {
   const sourceWordHi = sourceType === "SCAM_CALL" ? "नकली कॉल" : "संदिग्ध संदेश";
   const sourceWordEn = sourceType === "SCAM_CALL" ? "Blocked Scam Call" : "Flagged Message";
 
-  const summaryHi = `${sourceWordHi} (${senderLabel}): बुज़ुर्ग सुरक्षा ने इसे ${verdict === "DHOKHA" ? "धोखा (RED)" : "पक्का नहीं (AMBER)"} चिह्नित किया है। ${moneyOrOtpShared ? "कृपया तुरंत बैंक से संपर्क करें।" : "कोई पैसा या ओटीपी साझा नहीं हुआ है। कृपया एक बार कॉल करके तसल्ली दे दें।"}`;
+  const summaryHi = `${sourceWordHi} (${senderLabel}): PRISTINE ने इसे ${verdict === "DHOKHA" ? "धोखा (RED)" : "पक्का नहीं (AMBER)"} चिह्नित किया है। ${moneyOrOtpShared ? "कृपया तुरंत बैंक से संपर्क करें।" : "कोई पैसा या ओटीपी साझा नहीं हुआ है। कृपया एक बार कॉल करके तसल्ली दे दें।"}`;
 
   const summaryEn = `${sourceWordEn} from ${senderLabel} flagged as ${verdictLabel}. ${moneyOrOtpShared ? "Urgent follow-up needed." : "No money or OTP was shared. A quick reassuring call to Papa/Dada Ji is recommended."}`;
 
   const whatsappText = [
-    `Buzurg Suraksha Family Alert (${verdictLabel})`,
+    `PRISTINE Family Alert (${verdictLabel})`,
     `Source: ${sourceWordEn} from ${senderLabel}`,
     `Content: "${originalSnippet.slice(0, 220)}"`,
     matchedReasons.length > 0

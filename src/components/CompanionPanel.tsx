@@ -112,7 +112,7 @@ export function CompanionPanel({
   if (compact) {
     return (
       <aside
-        aria-label="Minimized Buzurg Suraksha Voice Dock"
+        aria-label="Minimized PRISTINE Voice Dock"
         className="flex h-full flex-col items-center justify-between gap-6 rounded-2xl border border-paper-border bg-paper-card p-5 shadow-soft"
       >
         <div className="flex w-full flex-col items-center gap-4 text-center">

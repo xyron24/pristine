@@ -499,7 +499,7 @@ export function IncomingCallSimulator({
           ) : (
             <p className="text-sm text-ink-muted">
               Press &ldquo;Simulate Incoming Call&rdquo; to hear the phone-line
-              scam audio and watch Buzurg Suraksha interrupt mid-sentence.
+              scam audio and watch PRISTINE interrupt mid-sentence.
             </p>
           )}
         </div>

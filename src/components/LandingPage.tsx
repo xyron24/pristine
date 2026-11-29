@@ -10,7 +10,6 @@ import {
   HeartHandshake,
   Lock,
   Mic,
-  ShieldCheck,
   Volume2,
   WifiOff,
 } from "lucide-react";
@@ -23,7 +22,7 @@ interface LandingPageProps {
   capabilities: RuntimeCapabilities;
 }
 
-const LANG_STORAGE_KEY = "buzurg-suraksha:lang:v1";
+const LANG_STORAGE_KEY = "pristine:lang:v1";
 
 const THREAT_MARQUEE_ITEMS = [
   "Fake SBI PAN-KYC bit.ly Links",
@@ -68,7 +67,7 @@ const LANDING_COPY: Record<
   }
 > = {
   en: {
-    brandName: "Buzurg Suraksha",
+    brandName: "PRISTINE",
     navHow: "How it works",
     navWhy: "Why it matters",
     navSafety: "Safety",
@@ -113,10 +112,10 @@ const LANDING_COPY: Record<
     ctaHeading: "Give your parents a calmer way to stay safe online.",
     ctaSub:
       "Open the interactive voice companion and simulated senior phone to try all four protection flows live.",
-    ctaButton: "Open Buzurg Suraksha",
+    ctaButton: "Open PRISTINE",
   },
   hinglish: {
-    brandName: "Buzurg Suraksha",
+    brandName: "PRISTINE",
     navHow: "Kaise kaam karta hai",
     navWhy: "Kyun zaroori hai",
     navSafety: "Suraksha",
@@ -161,10 +160,10 @@ const LANDING_COPY: Record<
     ctaHeading: "Apne mata-pita ko dein aasaan aur surakshit digital saathi.",
     ctaSub:
       "Interactive voice companion aur Senior Phone kholkar chaaron protection flows live test karein.",
-    ctaButton: "Buzurg Suraksha Kholein",
+    ctaButton: "PRISTINE Kholein",
   },
   hi: {
-    brandName: "बुज़ुर्ग सुरक्षा",
+    brandName: "PRISTINE",
     navHow: "कैसे काम करता है",
     navWhy: "क्यों ज़रूरी है",
     navSafety: "सुरक्षा",
@@ -209,7 +208,7 @@ const LANDING_COPY: Record<
     ctaHeading: "अपने माता-पिता को दें शांत और भरोसेमंद डिजिटल सुरक्षा।",
     ctaSub:
       "लाइव वॉइस साथी और सिम्युलेटेड फोन खोलकर चारों सुरक्षा फ़ीचर अभी आज़माएँ।",
-    ctaButton: "बुज़ुर्ग सुरक्षा खोलें",
+    ctaButton: "PRISTINE खोलें",
   },
 };
 
@@ -280,10 +279,13 @@ export function LandingPage({ capabilities }: LandingPageProps) {
             href="/"
             className="inline-flex items-center gap-2.5 text-ink transition-opacity hover:opacity-85"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cobalt text-white">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="font-serif text-2xl font-semibold tracking-tight text-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/pristine-mark.png"
+              alt="PRISTINE logo"
+              className="h-10 w-10 shrink-0 object-contain"
+            />
+            <span className="font-serif text-2xl font-bold tracking-wide text-ink">
               {t.brandName}
             </span>
           </Link>
@@ -409,7 +411,7 @@ export function LandingPage({ capabilities }: LandingPageProps) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/hero-grandparent-voice.jpg"
-                  alt="Indian grandfather calmly speaking to Buzurg Suraksha beside morning chai"
+                  alt="Indian grandfather calmly speaking to PRISTINE beside morning chai"
                   className="h-[320px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:h-[420px]"
                 />
                 <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-paper-border bg-white/95 px-4 py-2.5 backdrop-blur-sm">
@@ -835,7 +837,13 @@ export function LandingPage({ capabilities }: LandingPageProps) {
       <footer className="border-t border-paper-border bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-ink-muted sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="font-serif text-lg font-semibold text-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/pristine-mark.png"
+              alt="PRISTINE logo"
+              className="h-8 w-8 shrink-0 object-contain"
+            />
+            <span className="font-serif text-lg font-bold tracking-wide text-ink">
               {t.brandName}
             </span>
             <span>· Voice-first digital safety for Indian seniors</span>
@@ -865,9 +873,12 @@ export function LandingPage({ capabilities }: LandingPageProps) {
           aria-live="polite"
           className="animate-launch-veil fixed inset-0 z-50 flex flex-col items-center justify-center bg-cobalt text-white"
         >
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-cobalt shadow-elevated ring-8 ring-limeSpark/40">
-            <ShieldCheck className="h-10 w-10" aria-hidden="true" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/pristine-mark.png"
+            alt=""
+            className="h-24 w-24 rounded-full bg-white p-1.5 shadow-elevated ring-8 ring-limeSpark/40"
+          />
           <div aria-hidden="true" className="mt-6 flex h-8 items-center gap-1.5">
             {[16, 28, 34, 22, 30, 16].map((h, i) => (
               <span
@@ -880,12 +891,12 @@ export function LandingPage({ capabilities }: LandingPageProps) {
               />
             ))}
           </div>
-          <p className="mt-5 font-serif text-2xl font-medium tracking-tight text-white">
+          <p className="mt-5 font-serif text-2xl font-medium tracking-wide text-white">
             {language === "hi"
-              ? "बुज़ुर्ग सुरक्षा खुल रहा है..."
+              ? "PRISTINE खुल रहा है..."
               : language === "hinglish"
-                ? "Buzurg Suraksha khul raha hai..."
-                : "Opening Buzurg Suraksha..."}
+                ? "PRISTINE khul raha hai..."
+                : "Opening PRISTINE..."}
           </p>
         </div>
       )}

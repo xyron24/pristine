@@ -498,7 +498,7 @@ export function SimulatedPhone({
                   }}
                   aria-invalid={Boolean(formError)}
                   aria-describedby={formError ? "custom-body-error" : undefined}
-                  placeholder="Paste any SMS or WhatsApp message to test Buzurg Suraksha..."
+                  placeholder="Paste any SMS or WhatsApp message to test PRISTINE..."
                   className="mt-1.5 w-full rounded-xl border border-paper-border bg-paper-linen p-3.5 text-base text-ink focus:bg-white"
                 />
                 {formError && (

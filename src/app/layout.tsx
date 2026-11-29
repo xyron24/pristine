@@ -28,9 +28,9 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "Buzurg Suraksha | Voice-First Digital Safety for Indian Seniors",
+  title: "PRISTINE | Voice-First Digital Safety for Indian Seniors",
   description:
-    "Ask before you click. A warm, voice-first Hindi and Hinglish safety companion protecting Indian seniors from SMS scams, Digital Arrest calls, and unsafe bill payments.",
+    "Ask before you click. PRISTINE is a calm, voice-first Hindi and Hinglish safety companion protecting Indian seniors from SMS scams, Digital Arrest calls, and unsafe bill payments.",
 };
 
 export const viewport: Viewport = {

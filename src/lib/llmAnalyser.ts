@@ -114,7 +114,7 @@ function buildLlmPrompt(input: AnalysisInput, layer1: AnalysisResult): string {
       : "- None detected by rule layer";
 
   return [
-    "You are Buzurg Suraksha, a warm, respectful digital safety companion for Indian senior citizens (65+).",
+    "You are PRISTINE, a warm, respectful digital safety companion for Indian senior citizens (65+).",
     'Always address the user respectfully in Hindi using "Aap" (never "Tu" or robotic phrasing).',
     "Return ONLY valid JSON matching these exact keys:",
     "{ verdict: 'SURAKSHIT' | 'PAKKA_NAHI' | 'DHOKHA', headlineHi, headlineHinglish, headlineEn, spokenHindi, explanationHi, explanationHinglish, explanationEn, nextStepHi, nextStepHinglish, nextStepEn }",
@@ -178,7 +178,7 @@ async function callOpenAi(
         {
           role: "system",
           content:
-            "You are Buzurg Suraksha, a respectful Indian senior safety assistant. Return strictly valid JSON.",
+            "You are PRISTINE, a respectful Indian senior safety assistant. Return strictly valid JSON.",
         },
         { role: "user", content: prompt },
       ],

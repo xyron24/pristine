@@ -9,7 +9,6 @@ import {
   Maximize2,
   MessageSquare,
   PhoneIncoming,
-  ShieldCheck,
   Smartphone,
   Users,
 } from "lucide-react";
@@ -42,10 +41,10 @@ import type {
 } from "@/types/suraksha";
 
 const STORAGE_KEYS = {
-  history: "buzurg-suraksha:history:v1",
-  alerts: "buzurg-suraksha:alerts:v1",
-  receipts: "buzurg-suraksha:receipts:v1",
-  language: "buzurg-suraksha:lang:v1",
+  history: "pristine:history:v1",
+  alerts: "pristine:alerts:v1",
+  receipts: "pristine:receipts:v1",
+  language: "pristine:lang:v1",
 };
 
 type DesktopWorkspaceMode = "split" | "focus-companion" | "expand-phone";
@@ -647,7 +646,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-4 focus:py-3 focus:text-base focus:font-bold focus:text-white"
       >
-        Skip to Buzurg Suraksha Companion
+        Skip to PRISTINE Companion
       </a>
 
       {/* Top Utility Bar: Clean Off-White Header with Back-to-Home Link */}
@@ -656,16 +655,19 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              aria-label="Back to Buzurg Suraksha Home"
+              aria-label="Back to PRISTINE Home"
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-paper-border bg-paper-linen px-3.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-paper-sky hover:text-ink"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Home</span>
             </Link>
 
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cobalt text-white">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/pristine-mark.png"
+              alt="PRISTINE logo"
+              className="h-10 w-10 shrink-0 object-contain"
+            />
             <div className="min-w-0">
               <h1 className="truncate font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
                 {copy.brandTitle}
@@ -790,7 +792,7 @@ export function WorkspaceShell({ capabilities }: WorkspaceShellProps) {
         id="main-content"
         className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6"
       >
-        {/* Left: Buzurg Suraksha Companion (60% in Split Mode, Full in Focus Mode) */}
+        {/* Left: PRISTINE Companion (60% in Split Mode, Full in Focus Mode) */}
         <div
           className={
             desktopMode === "expand-phone"

@@ -9,7 +9,7 @@ export async function GET() {
   return NextResponse.json(
     {
       status: "ok",
-      app: "buzurg-suraksha",
+      app: "pristine",
       version: "0.1.0",
       analysisMode: capabilities.analysisMode,
       capabilities,

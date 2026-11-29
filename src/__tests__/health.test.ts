@@ -71,7 +71,7 @@ describe("GET /api/health", () => {
 
       const body = JSON.parse(rawBody);
       expect(body.status).toBe("ok");
-      expect(body.app).toBe("buzurg-suraksha");
+      expect(body.app).toBe("pristine");
       expect(body.analysisMode).toBe("live-llm");
       expect(body.capabilities.zeroKeyReady).toBe(true);
     } finally {

@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="./public/logo.svg" alt="Buzurg Suraksha Logo" width="420" />
+<img src="./public/pristine-logo.png" alt="PRISTINE Logo" width="220" />
 
 <br />
 
 **A calm, voice-first Hindi and Hinglish safety companion that shields Indian senior citizens from SMS/WhatsApp scams, live Digital Arrest calls, and unsafe bill payments.**
 
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-171715?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-171715?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15-0A2540?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-003BB5?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Docker Ready](https://img.shields.io/badge/Docker-Zero--Key%20Startup-14532D?style=flat-square&logo=docker)](./docker-compose.yml)
-[![Tests](https://img.shields.io/badge/Vitest-62%20Passing-14532D?style=flat-square&logo=vitest)](./src/__tests__)
-[![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%20AAA%20Contrast-92400E?style=flat-square)](./src/app/globals.css)
+[![Tests](https://img.shields.io/badge/Vitest-65%20Passing-14532D?style=flat-square&logo=vitest)](./src/__tests__)
+[![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%20AAA%20Contrast-0A2540?style=flat-square)](./src/app/globals.css)
 
 [Quick Start](#quick-start-zero-api-keys) · [Core Voice Flows](#core-voice-flows) · [Architecture](#architecture) · [60-Second Judge Tour](#60-second-judge-tour) · [API Reference](#api-reference)
 
@@ -18,13 +18,13 @@
 
 ---
 
-## Why Buzurg Suraksha
+## Why PRISTINE
 
 Over 15 crore Indian senior citizens now use smartphones for pensions, utility bills, and family WhatsApp groups, yet digital safety tools still rely on small English text, multi-step menus, and typing. Scammers exploit that friction with tonight electricity cutoff threats, fake SBI PAN-KYC links, viral stop-insulin forwards, and terrifying "Digital Arrest" phone calls.
 
-**Buzurg Suraksha replaces typing, tapping, and guesswork with one clear Hindi voice companion:**
+**PRISTINE replaces typing, tapping, and guesswork with one clear Hindi voice companion:**
 
-- **Built for 65+ eyesight**: Warm anti-glare passbook paper (`#FAF6EE`), deep charcoal ink (`>14:1` contrast), `Atkinson Hyperlegible` + `Noto Sans Devanagari` typography, `A / A+` text scaling (`20px` to `26px`), and a single `120px` Speak / Stop toggle button (`Space` shortcut).
+- **Built for 65+ eyesight**: Crisp off-white canvas (`#F8FAFC`), deep navy ink (`#0A2540`, `>14:1` contrast), royal cobalt primary controls (`#003BB5`), restrained chartreuse highlights (`#E4F65B`), `Fraunces` + `Plus Jakarta Sans` + `Noto Sans Devanagari` typography, `A / A+` text scaling (`20px` to `26px`), and a single `128px` Speak / Stop toggle button (`Space` shortcut).
 - **Collapsible 3-mode workspace**: Pairs the Senior Companion on the left with a built-in **Simulated Senior's Phone** on the right (pre-loaded with 6 realistic Indian SMS/WhatsApp alerts and 3 phone-line audio calls). Minimize or maximize either panel in one click to switch between a serene centered senior view and a side-by-side judge testbench.
 - **Zero-key resilience**: Runs 100% end to end via `docker compose up` with **no `.env` file and no secret keys**, powered by a deterministic Indian scam rule engine, browser `hi-IN` Web Speech API, Web Audio alert chimes, and self-hosted telephony WAV fixtures. Adding optional API keys upgrades seamlessly to Live LLM + Cloud Voice Mode.
 
@@ -71,16 +71,16 @@ Six pre-loaded realistic Indian messages sit inside the Simulated Senior's Phone
 | Genuine EPFO pension (`₹14,500`) | SMS (`AD-EPFOHO-G`) | **GREEN (`SURAKSHIT`)** | Official `-G` government header, masked account digits, informational credit notice |
 | Courier slot reschedule | SMS (`VD-DLHVRY`) | **AMBER (`PAKKA_NAHI`)** | Plausible delivery alert, but non-standard tracking domain (`dlhvry-slot-india.in`) |
 
-Tap the green **Speak** button (or press `Space`, or tap a 1-tap spoken prompt chip) and ask in Hindi or Hinglish:
+Tap the cobalt **Speak** button (or press `Space`, or tap a 1-tap spoken prompt chip) and ask in Hindi or Hinglish:
 > *"Yeh bijli wala message asli hai kya?"*
 
-Buzurg Suraksha resolves the message, evaluates it, plays a verdict-specific Web Audio tone, displays a high-contrast traffic-light card (Green / Red / Amber), and speaks the explanation aloud in calm, respectful Hindi (`Aap` register).
+PRISTINE resolves the message, evaluates it, plays a verdict-specific Web Audio tone, displays a high-contrast traffic-light card (Green / Red / Amber), and speaks the explanation aloud in calm, respectful Hindi (`Aap` register).
 
 ### 2. Live Scam-Call Interrupter
 Open the **Call Test** tab and click **Simulate Incoming Call** (or test **Act as Scammer (Live Mic Test)**):
 
 - Plays a committed, 8 kHz phone-line bandpass-filtered Hindi audio clip (`public/audio/scam-call-digital-arrest.wav`) of a Mumbai Cyber Crime / TRAI / Aadhaar parcel Digital Arrest scammer.
-- Monitors the live rolling transcript continuously. Mid-sentence (under 7 seconds, before the Rs. 50,000 transfer demand), Buzurg Suraksha automatically **pauses the call audio**, sounds an urgent three-pulse alert, auto-expands if minimized, slams a full-screen **Red Suraksha Shield** over the screen, and speaks firmly in Hindi:
+- Monitors the live rolling transcript continuously. Mid-sentence (under 7 seconds, before the Rs. 50,000 transfer demand), PRISTINE automatically **pauses the call audio**, sounds an urgent three-pulse alert, auto-expands if minimized, slams a full-screen **Red Suraksha Shield** over the screen, and speaks firmly in Hindi:
   > *"रुकिए! यह नकली कॉल है। पुलिस, सीबीआई या ट्राई फोन पर कभी पैसे नहीं मांगती और डिजिटल अरेस्ट जैसी कोई कानूनी चीज़ नहीं होती। तुरंत कॉल काट दीजिए।"*
 - Includes a **Benign Family Call** control scenario (`Rohan (Beta)`) proving zero false-positive interruptions.
 
@@ -181,22 +181,27 @@ Copy `.env.example` to `.env` **only** if you want to enable optional cloud upgr
 ## Project Structure
 
 ```text
-buzurg-suraksha/
+pristine/
 ├── Dockerfile                      # Multi-stage node:22-alpine standalone build
 ├── docker-compose.yml              # Single-command startup on port 3000 (zero .env needed)
 ├── .env.example                    # Optional API key documentation
 ├── public/
-│   ├── logo.svg                    # Minimalist Buzurg Suraksha brand mark
+│   ├── pristine-logo.png           # PRISTINE full transparent brand lockup
+│   ├── pristine-mark.png           # PRISTINE circular emblem for navbar & favicon
+│   ├── images/                     # Editorial hero & CTA photography
 │   └── audio/                      # 8kHz telephony-filtered Hindi call fixtures
 ├── scripts/
 │   └── generate_scam_audio.py      # Reproducible telephony bandpass WAV generator
 └── src/
     ├── app/
     │   ├── api/                    # health, analyse, pay-bill, escalate, transcribe, speak
-    │   ├── globals.css             # Warm Passbook tokens, WCAG AAA focus & reduced-motion
-    │   ├── layout.tsx              # Atkinson Hyperlegible + Noto Sans Devanagari fonts
-    │   └── page.tsx                # Dynamic runtime entry point
-    ├── components/                 # WorkspaceShell, CompanionPanel, SimulatedPhone, VerdictCard,
+    │   ├── app/                    # /app route: live Voice Companion & Simulated Phone
+    │   ├── globals.css             # Off-white, cobalt & chartreuse tokens, WCAG AAA focus
+    │   ├── icon.png                # PRISTINE browser favicon
+    │   ├── layout.tsx              # Fraunces + Plus Jakarta Sans + Noto Sans Devanagari
+    │   └── page.tsx                # / route: multilingual editorial Home Page
+    ├── components/                 # LandingPage, HeroVoicePreview, WorkspaceShell,
+    │                               # CompanionPanel, SimulatedPhone, VerdictCard,
     │                               # IncomingCallSimulator, RedShieldOverlay, BillConsentCard,
     │                               # FamilyAlertLog, HistoryDrawer, QuickVoiceChips
     ├── data/                       # 6 seeded Indian messages + 3 call scenarios
@@ -204,7 +209,7 @@ buzurg-suraksha/
     ├── lib/                        # resolver, scamEngine, llmAnalyser, callMonitor,
     │                               # consentMachine, soundEffects, copy, env
     ├── types/                      # Shared TypeScript safety domain contracts
-    └── __tests__/                  # 7 Vitest suites (62 passing tests)
+    └── __tests__/                  # 7 Vitest suites (65 passing tests)
 ```
 
 ---
@@ -214,7 +219,7 @@ buzurg-suraksha/
 ```bash
 npm run typecheck   # Strict TypeScript check (tsc --noEmit)
 npm run lint        # ESLint check (0 warnings, 0 errors)
-npm test            # 62 Vitest unit & API contract tests across 7 suites
+npm test            # 65 Vitest unit & API contract tests across 7 suites
 npm run build       # Production Next.js standalone build
 ```
 

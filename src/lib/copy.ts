@@ -40,7 +40,7 @@ export interface UiCopy {
 
 const COPY_MAP: Record<UiLanguage, UiCopy> = {
   hi: {
-    brandTitle: "बुज़ुर्ग सुरक्षा",
+    brandTitle: "PRISTINE",
     brandSubtitle: "आवाज़ से सुरक्षित SMS, कॉल और बिल जांच",
     speakLabel: "बोलिए",
     stopLabel: "रुकिए",
@@ -80,7 +80,7 @@ const COPY_MAP: Record<UiLanguage, UiCopy> = {
       "संदिग्ध संदेश पर 'बेटे को भेजें' दबाते ही परिवार अलर्ट यहाँ दिखाई देगा।",
   },
   hinglish: {
-    brandTitle: "Buzurg Suraksha",
+    brandTitle: "PRISTINE",
     brandSubtitle: "Awaaz se surakshit SMS, call aur bill jaanch",
     speakLabel: "Boliye",
     stopLabel: "Rukiye",
@@ -120,7 +120,7 @@ const COPY_MAP: Record<UiLanguage, UiCopy> = {
       "Kisi bhi DHOKHA ya PAKKA NAHI alert par 'Bete ko bhejo' ke baad summary yahan dikhegi.",
   },
   en: {
-    brandTitle: "Buzurg Suraksha",
+    brandTitle: "PRISTINE",
     brandSubtitle: "Voice-first SMS, scam call, and bill safety companion",
     speakLabel: "Speak",
     stopLabel: "Stop",
