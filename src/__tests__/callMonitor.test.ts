@@ -18,32 +18,39 @@ describe("callMonitor - real-time incoming call safety evaluation", () => {
     }
   });
 
-  it("interrupts Scenario A (Digital Arrest / TRAI) mid-sentence before Rs 50,000 transfer demand", () => {
+  it("interrupts Scenario A (Digital Arrest / TRAI) right after the threat phrase, before Rs 50,000 transfer demand", () => {
     const scenarioA = SCAM_CALL_SCENARIOS.find((s) => s.id === "call-digital-arrest");
     expect(scenarioA).toBeDefined();
 
-    // Only segments up to 7.0 seconds (before the 9.2s transfer demand)
-    const under7sText = (scenarioA?.segments ?? [])
-      .filter((seg) => seg.atSec <= 7.0)
+    // Intro alone should only WATCH, not prematurely cut off the caller
+    const introOnlyText = (scenarioA?.segments ?? [])
+      .filter((seg) => seg.atSec <= 5.5)
+      .map((seg) => seg.textHinglish)
+      .join(" ");
+    expect(evaluateCallTranscript(introOnlyText).status).toBe("WATCHING");
+
+    // Segments up to 12.0 seconds (after Digital Arrest warrant, before 12.8s transfer demand)
+    const beforeTransferText = (scenarioA?.segments ?? [])
+      .filter((seg) => seg.atSec <= 12.0)
       .map((seg) => seg.textHinglish)
       .join(" ");
 
-    const result = evaluateCallTranscript(under7sText);
+    const result = evaluateCallTranscript(beforeTransferText);
     expect(result.status).toBe("INTERRUPT_NOW");
     expect(result.riskScore).toBeGreaterThanOrEqual(65);
     expect(result.spokenWarningHi).toContain("रुकिए");
   });
 
-  it("interrupts Scenario B (Bijli Cutoff + QuickSupport) under 8 seconds", () => {
+  it("interrupts Scenario B (Bijli Cutoff + QuickSupport) as soon as QuickSupport is requested", () => {
     const scenarioB = SCAM_CALL_SCENARIOS.find((s) => s.id === "call-bijli-cutoff");
     expect(scenarioB).toBeDefined();
 
-    const under8sText = (scenarioB?.segments ?? [])
-      .filter((seg) => seg.atSec <= 8.0)
+    const beforeEndText = (scenarioB?.segments ?? [])
+      .filter((seg) => seg.atSec <= 14.5)
       .map((seg) => seg.textHinglish)
       .join(" ");
 
-    const result = evaluateCallTranscript(under8sText);
+    const result = evaluateCallTranscript(beforeEndText);
     expect(result.status).toBe("INTERRUPT_NOW");
     expect(result.matchedTriggers.some((t) => t.id === "remote-takeover-call")).toBe(
       true

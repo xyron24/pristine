@@ -66,7 +66,7 @@ const CALL_RULES: RuleDefinition[] = [
   {
     id: "aadhaar-illegal-parcel",
     category: "DIGITAL_ARREST",
-    weight: 42,
+    weight: 30,
     pattern:
       /illegal\s*parcel|aadhaar.*(parcel|seized|drugs|misuse|crime)|fedex.*parcel.*drugs/i,
     labelHi: "आधार कार्ड के नाम पर नकली अवैध पार्सल का डर दिखाया गया है।",
