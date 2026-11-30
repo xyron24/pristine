@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  --font-fraunces: "Fraunces", Georgia, Cambria, serif;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", system-ui, sans-serif;
+
   --bg-paper: #f8fafc;
   --bg-card: #ffffff;
   --bg-linen: #f1f5f9;
