@@ -33,8 +33,8 @@ Over 15 crore Indian senior citizens now use smartphones for pensions, utility b
 ## Quick Start (Zero API Keys)
 
 ```bash
-git clone https://github.com/xyron24/buzz.git
-cd buzz
+git clone https://github.com/xyron24/pristine.git
+cd pristine
 docker compose up --build
 ```
 
@@ -103,16 +103,9 @@ On any Red (`DHOKHA`) or Amber (`PAKKA_NAHI`) message or blocked scam call, say 
 
 Single full-stack Next.js 15 container (`output: "standalone"`, port `3000`) for fast `docker compose up`, zero CORS failure modes, and identical local/cloud deployment.
 
-```mermaid
-flowchart LR
-  UI["3-Mode Browser Workspace\n(Senior Companion + Collapsible Test Phone)"] --> Voice["Voice I/O Adapter\nWeb Speech hi-IN + speechSynthesis\n(Optional Deepgram/Whisper + Sarvam/ElevenLabs)"]
-  UI --> API["Next.js App Router API\n/api/health  /api/analyse\n/api/pay-bill  /api/escalate"]
-  API --> Resolver["Hindi / Hinglish Resolver\nDevanagari Normalization + Intent & Disambiguation"]
-  Resolver --> L1["Layer 1: Deterministic Indian Scam Engine\nALWAYS ON - Zero API Keys\n(Digital Arrest, DLT Headers, URLs, OTP/APK, Health)"]
-  L1 --> L2["Layer 2: Optional LLM Analyser\nGemini / OpenAI (4s Timeout + Fallback)"]
-  L2 --> Lock["Non-Downgrade Safety Lock\nLLM can raise risk, never mark Layer 1 DHOKHA safe"]
-  API --> Gate["Two-Step Spoken-Consent Machine\nRead-Back Nonce + Strict Affirmative Validator"]
-```
+<p align="center">
+  <img src="./public/pristine-architecture.png" alt="PRISTINE System Architecture" width="100%" />
+</p>
 
 ### Dual-Mode Resilience & Safety Invariants
 
@@ -188,6 +181,7 @@ pristine/
 ├── public/
 │   ├── pristine-logo.png           # PRISTINE full transparent brand lockup
 │   ├── pristine-mark.png           # PRISTINE circular emblem for navbar & favicon
+│   ├── pristine-architecture.png   # System architecture diagram
 │   ├── images/                     # Editorial hero & CTA photography
 │   └── audio/                      # 8kHz telephony-filtered Hindi call fixtures
 ├── scripts/
